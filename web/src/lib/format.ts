@@ -3,10 +3,30 @@
 
 import { intlLocale } from "@/i18n";
 
-const BYTE_UNITS = ["B", "KB", "MB", "GB"] as const;
+const ru = intlLocale === "ru-RU";
+const BYTE_UNITS = ru ? ["Б", "КБ", "МБ", "ГБ"] : ["B", "KB", "MB", "GB"];
+
+/** Fixed-width timestamps in the task table and the detailed log view. */
+export function formatTableDate(d: Date, detailed = false): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const month = pad(d.getMonth() + 1);
+  const day = pad(d.getDate());
+  const year = d.getFullYear();
+  const date = ru ? `${day}.${month}${detailed ? `.${year}` : ""}` : `${detailed ? `${year}-` : ""}${month}-${day}`;
+  return `${date} ${pad(d.getHours())}:${pad(d.getMinutes())}${detailed ? `:${pad(d.getSeconds())}` : ""}`;
+}
+
+function decimal(value: number, trim = false): string {
+  const fixed = value.toFixed(1);
+  const result = trim ? fixed.replace(/\.0$/, "") : fixed;
+  return ru ? result.replace(".", ",") : result;
+}
 
 /** Human file size: 512 B, 1.5 KB, 3.2 MB, 2.0 GB. Missing or non-positive sizes render as `empty` (default "0 B"). */
-export function formatBytes(bytes: number | null | undefined, { empty = "0 B" }: { empty?: string } = {}): string {
+export function formatBytes(
+  bytes: number | null | undefined,
+  { empty = `0 ${BYTE_UNITS[0]}` }: { empty?: string } = {},
+): string {
   if (bytes == null || !Number.isFinite(bytes) || bytes <= 0) return empty;
   let value = bytes;
   let unit = 0;
@@ -15,26 +35,27 @@ export function formatBytes(bytes: number | null | undefined, { empty = "0 B" }:
     value /= 1024;
     unit++;
   }
-  return unit === 0 ? `${value} B` : `${value.toFixed(1)} ${BYTE_UNITS[unit]}`;
+  return `${unit === 0 ? value : decimal(value)} ${BYTE_UNITS[unit]}`;
 }
 
 /** Compact token count: 950, 1.2k, 25k, 123.5k, 12.5M (one decimal, a trailing ".0" dropped). */
 export function formatTokens(n: number): string {
-  const oneDecimal = (v: number) => v.toFixed(1).replace(/\.0$/, "");
   // From 999,950 the "k" value would round up to "1000k", so switch to "M" there.
-  if (n >= 999_950) return `${oneDecimal(n / 1_000_000)}M`;
-  if (n >= 1000) return `${oneDecimal(n / 1000)}k`;
+  if (n >= 999_950) return `${decimal(n / 1_000_000, true)}${ru ? " млн" : "M"}`;
+  if (n >= 1000) return `${decimal(n / 1000, true)}${ru ? " тыс." : "k"}`;
   return String(n);
 }
 
 /** Elapsed time from milliseconds: 42s, 3m05s, 2h07m. */
 export function formatDurationMs(ms: number): string {
   const s = Math.floor(ms / 1000);
-  if (s < 60) return `${s}s`;
+  const second = ru ? " с" : "s";
+  const minute = ru ? " мин" : "m";
+  if (s < 60) return `${s}${second}`;
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m${String(s % 60).padStart(2, "0")}s`;
+  if (m < 60) return `${m}${minute}${ru ? " " : ""}${String(s % 60).padStart(2, "0")}${second}`;
   const h = Math.floor(m / 60);
-  return `${h}h${String(m % 60).padStart(2, "0")}m`;
+  return `${h}${ru ? " ч " : "h"}${String(m % 60).padStart(2, "0")}${minute}`;
 }
 
 /**

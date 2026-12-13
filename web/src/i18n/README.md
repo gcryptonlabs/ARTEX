@@ -8,11 +8,15 @@ actions and literal command/API examples intact when adding translations.
 The registered locales are English (`en`), Turkish (`tr`), French (`fr`), Brazilian
 Portuguese (`pt-BR`), Russian (`ru`), Simplified Chinese (`zh-CN`) and Vietnamese
 (`vi`). Setup, sign-in and Preferences share a language selector backed by
-`LOCALES`. A saved `artex.locale` browser preference takes priority over browser language detection;
-otherwise an exact language tag, then its base language, is matched. Chinese
-browser variants use the available Simplified Chinese dictionary. Static export
-and unsupported languages retain the English default. Switching language saves
-the preference and reloads the page, following the existing module-level design.
+`LOCALES`. The Russian edition defaults to Russian on the first visit
+and during static export. An explicit choice in `artex.locale` always wins.
+To opt into browser detection at build time, set `NEXT_PUBLIC_ARTEX_LOCALE=auto`.
+In auto mode the UI matches the exact language tag first, then the base language.
+Static export and unsupported browsers use English in that mode.
+
+Russian integer counters use `ru-plurals.ts`. Keep the source placeholders
+in each form. Sizes, timestamps, durations and token counts use local units
+and formatting. See [the standalone preview](../../preview-ru/README.md).
 
 To add a locale, add `locales/<code>.json` and register it in `Locale`, `LOCALES`,
 `DICTIONARIES` and `INTL_LOCALES` in `index.ts`. Date/number formatting uses
