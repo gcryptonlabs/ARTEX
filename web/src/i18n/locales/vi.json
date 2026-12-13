@@ -2817,5 +2817,16 @@
   "Large file: shown as plain text without line numbers or highlighting.": "Tệp lớn: hiển thị dạng văn bản thuần, không có số dòng hay tô sáng cú pháp.",
   "This image could not be displayed.": "Không thể hiển thị hình ảnh này.",
   "Showing the last {shown} of {total}. Download the file to see all of it.": "Đang hiển thị {shown} cuối cùng trong tổng {total}. Tải tệp xuống để xem toàn bộ.",
-  "Worker #{id} files": "Tệp của worker #{id}"
+  "Worker #{id} files": "Tệp của worker #{id}",
+  "API Key": "Khóa API",
+  "Bearer token": "Mã Bearer",
+  "Custom OpenAI-compatible": "API tùy chỉnh tương thích OpenAI",
+  "Bedrock gateway": "Cổng Bedrock",
+  "Gateway base URL (required)": "URL cơ sở của cổng (bắt buộc)",
+  "End the base URL at {base}. The provider appends {path} automatically. A full endpoint URL is accepted and trimmed.": "Kết thúc URL cơ sở bằng {base}. Nhà cung cấp tự thêm {path}. Nếu nhập URL đầy đủ, phần dư sẽ được cắt bỏ.",
+  "Custom gateway headers (optional)": "Tiêu đề tùy chỉnh của cổng (không bắt buộc)",
+  "One Name: Value per line. Values are encrypted and cannot be viewed after saving. Leave blank to keep saved headers.": "Mỗi dòng một cặp Tên: Giá trị. Các giá trị được mã hóa và không thể xem lại sau khi lưu. Để trống để giữ các tiêu đề đã lưu.",
+  "Clear saved custom headers": "Xóa các tiêu đề tùy chỉnh đã lưu",
+  "{provider} API Key": "Khóa API {provider}",
+  "Left empty, this profile uses OpenAI's public endpoint rather than your own.": "Nếu để trống, hồ sơ này sẽ dùng điểm cuối công khai của OpenAI thay vì điểm cuối của bạn."
 }

@@ -2817,5 +2817,16 @@
   "Large file: shown as plain text without line numbers or highlighting.": "Büyük dosya: satır numarası ve vurgulama olmadan düz metin olarak gösteriliyor.",
   "This image could not be displayed.": "Bu görüntü gösterilemedi.",
   "Showing the last {shown} of {total}. Download the file to see all of it.": "{total} içinden son {shown} gösteriliyor. Tamamını görmek için dosyayı indirin.",
-  "Worker #{id} files": "Çalışan #{id} dosyaları"
+  "Worker #{id} files": "Çalışan #{id} dosyaları",
+  "API Key": "API anahtarı",
+  "Bearer token": "Bearer belirteci",
+  "Custom OpenAI-compatible": "OpenAI uyumlu özel API",
+  "Bedrock gateway": "Bedrock ağ geçidi",
+  "Gateway base URL (required)": "Ağ geçidi temel URL’si (zorunlu)",
+  "End the base URL at {base}. The provider appends {path} automatically. A full endpoint URL is accepted and trimmed.": "Temel URL’yi {base} ile bitirin. Sağlayıcı {path} bölümünü otomatik olarak ekler. Tam uç nokta URL’si de kabul edilir ve kısaltılır.",
+  "Custom gateway headers (optional)": "Özel ağ geçidi başlıkları (isteğe bağlı)",
+  "One Name: Value per line. Values are encrypted and cannot be viewed after saving. Leave blank to keep saved headers.": "Her satıra bir Ad: Değer çifti girin. Değerler şifrelenir ve kaydedildikten sonra görüntülenemez. Kayıtlı başlıkları korumak için boş bırakın.",
+  "Clear saved custom headers": "Kayıtlı özel başlıkları temizle",
+  "{provider} API Key": "{provider} API anahtarı",
+  "Left empty, this profile uses OpenAI's public endpoint rather than your own.": "Bu alan boş bırakılırsa profil, sizin adresiniz yerine OpenAI’ın herkese açık uç noktasını kullanır."
 }

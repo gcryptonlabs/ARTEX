@@ -49,6 +49,32 @@ test("static export remains English and unknown keys fall back safely", () => {
   assert.equal(api.t("Unknown {value}", { value: 3 }), "Unknown 3");
 });
 
+test("Russian is selectable, persists and takes precedence over browser detection", () => {
+  const state = load();
+  assert.ok(state.api.LOCALES.some(({ code, label }) => code === "ru" && label === "Русский"));
+  state.api.setLocale("ru");
+  assert.deepEqual(state.writes, [["artex.locale", "ru"]]);
+  assert.equal(state.reloads(), 1);
+
+  const { api, document } = load({ saved: "ru", languages: ["en-US"] });
+  assert.equal(api.locale, "ru");
+  assert.equal(document.documentElement.lang, "ru");
+  assert.equal(api.intlLocale, "ru-RU");
+  assert.equal(api.t("Language"), "Язык");
+  assert.equal(api.t("Sign in"), "Войти");
+  assert.equal(api.t("Task #{id}", { id: 7 }), "Задача №7");
+  assert.equal(api.t("Unknown {value}", { value: 3 }), "Unknown 3");
+  assert.equal(load({ saved: "en", languages: ["ru-RU"] }).api.locale, "en");
+});
+
+test("Russian browser variants resolve on a fresh install and with blocked storage", () => {
+  for (const lang of ["ru", "ru-RU", "RU-kz", "ru-BY"]) {
+    assert.equal(load({ languages: [lang, "en-US"] }).api.locale, "ru");
+  }
+  assert.equal(load({ blocked: true, languages: ["de-DE", "ru-RU"] }).api.locale, "ru");
+  assert.equal(load({ languages: null, language: "ru-RU" }).api.locale, "ru");
+});
+
 test("saved Chinese preference wins and sets the document and Intl locale", () => {
   const { api, document } = load({ saved: "zh-CN", languages: ["tr-TR"] });
   assert.equal(api.locale, "zh-CN");

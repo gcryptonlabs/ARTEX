@@ -12,11 +12,12 @@
 
 import fr from "./locales/fr.json";
 import ptBR from "./locales/pt-BR.json";
+import ru from "./locales/ru.json";
 import tr from "./locales/tr.json";
 import vi from "./locales/vi.json";
 import zhCN from "./locales/zh-CN.json";
 
-export type Locale = "tr" | "en" | "fr" | "pt-BR" | "zh-CN" | "vi";
+export type Locale = "tr" | "en" | "fr" | "pt-BR" | "ru" | "zh-CN" | "vi";
 
 // Used when nothing is saved and the browser language is not one of LOCALES,
 // and for the static prerender, which has no browser.
@@ -27,6 +28,7 @@ export const LOCALES: { code: Locale; label: string }[] = [
   { code: "en", label: "English" },
   { code: "fr", label: "Français" },
   { code: "pt-BR", label: "Português" },
+  { code: "ru", label: "Русский" },
   { code: "zh-CN", label: "简体中文" },
   { code: "vi", label: "Tiếng Việt" },
 ];
@@ -38,6 +40,7 @@ const DICTIONARIES: Record<Locale, Record<string, string>> = {
   en: {},
   fr: fr as Record<string, string>,
   "pt-BR": ptBR as Record<string, string>,
+  ru,
   "zh-CN": zhCN as Record<string, string>,
   vi: vi as Record<string, string>,
 };
@@ -47,6 +50,7 @@ const INTL_LOCALES: Record<Locale, string> = {
   en: "en-US",
   fr: "fr-FR",
   "pt-BR": "pt-BR",
+  ru: "ru-RU",
   "zh-CN": "zh-CN",
   vi: "vi-VN",
 };

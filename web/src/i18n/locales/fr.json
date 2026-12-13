@@ -2817,5 +2817,16 @@
   "Large file: shown as plain text without line numbers or highlighting.": "Fichier volumineux : affiché en texte brut, sans numéros de ligne ni coloration.",
   "This image could not be displayed.": "Impossible d'afficher cette image.",
   "Showing the last {shown} of {total}. Download the file to see all of it.": "Affichage des derniers {shown} sur {total}. Téléchargez le fichier pour tout voir.",
-  "Worker #{id} files": "Fichiers du worker #{id}"
+  "Worker #{id} files": "Fichiers du worker #{id}",
+  "API Key": "Clé API",
+  "Bearer token": "Jeton Bearer",
+  "Custom OpenAI-compatible": "API personnalisée compatible OpenAI",
+  "Bedrock gateway": "Passerelle Bedrock",
+  "Gateway base URL (required)": "URL de base de la passerelle (obligatoire)",
+  "End the base URL at {base}. The provider appends {path} automatically. A full endpoint URL is accepted and trimmed.": "Terminez l’URL de base par {base}. Le fournisseur ajoute automatiquement {path}. Une URL complète est acceptée et raccourcie.",
+  "Custom gateway headers (optional)": "En-têtes personnalisés de la passerelle (facultatif)",
+  "One Name: Value per line. Values are encrypted and cannot be viewed after saving. Leave blank to keep saved headers.": "Une paire Nom: Valeur par ligne. Les valeurs sont chiffrées et ne peuvent plus être consultées après l’enregistrement. Laissez ce champ vide pour conserver les en-têtes enregistrés.",
+  "Clear saved custom headers": "Effacer les en-têtes personnalisés enregistrés",
+  "{provider} API Key": "Clé API {provider}",
+  "Left empty, this profile uses OpenAI's public endpoint rather than your own.": "Si le champ reste vide, ce profil utilise le point de terminaison public d’OpenAI à la place du vôtre."
 }
