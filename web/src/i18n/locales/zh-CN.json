@@ -2792,5 +2792,16 @@
   "The shared browser starts when an agent first uses a browser tool. Start it now to sign in to the target before a task runs.": "共享浏览器会在智能体首次使用浏览器工具时启动。现在启动它，可在任务运行前先登录目标。",
   "Start browser": "启动浏览器",
   "Click and type in the view. Agent browser tools are paused until you press Hand back.": "在视图中点击和输入。在您点击“交还”之前，智能体的浏览器工具会暂停。",
-  "Clicking or typing in the view takes control from the agent.": "在视图中点击或输入会从智能体手中接管控制。"
+  "Clicking or typing in the view takes control from the agent.": "在视图中点击或输入会从智能体手中接管控制。",
+  "API Key": "API 密钥",
+  "Bearer token": "Bearer 令牌",
+  "Custom OpenAI-compatible": "自定义 OpenAI 兼容接口",
+  "Bedrock gateway": "Bedrock 网关",
+  "Gateway base URL (required)": "网关基础 URL（必填）",
+  "End the base URL at {base}. The provider appends {path} automatically. A full endpoint URL is accepted and trimmed.": "基础 URL 应以 {base} 结尾。提供商会自动追加 {path}。也可输入完整的接口 URL，多余部分将被自动移除。",
+  "Custom gateway headers (optional)": "自定义网关请求头（可选）",
+  "One Name: Value per line. Values are encrypted and cannot be viewed after saving. Leave blank to keep saved headers.": "每行一项，格式为“名称: 值”。保存后值会加密，无法查看。留空可保留已保存的请求头。",
+  "Clear saved custom headers": "清除已保存的自定义请求头",
+  "{provider} API Key": "{provider} API 密钥",
+  "Left empty, this profile uses OpenAI's public endpoint rather than your own.": "留空时，此配置将使用 OpenAI 的公共端点，而不是你自己的端点。"
 }
