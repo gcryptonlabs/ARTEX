@@ -8,13 +8,29 @@ register(
   `data:text/javascript,${encodeURIComponent(`
     export async function resolve(specifier, context, next) {
       if (specifier === "@/i18n") {
-        return { url: "data:text/javascript,export const intlLocale = 'en-US';", shortCircuit: true };
+        const locale = context.parentURL.endsWith("?ru") ? "ru-RU" : "en-US";
+        return { url: "data:text/javascript,export const intlLocale = '" + locale + "';", shortCircuit: true };
       }
       return next(specifier, context);
     }
   `)}`,
 );
 const { formatBytes, formatDurationMs, formatShortDateTime, formatTokens } = await import("./format.ts");
+
+test("Russian labels use local units, decimal separators and day-first dates", async () => {
+  const ru = await import("./format.ts?ru");
+  assert.equal(ru.formatBytes(0), "0 Б");
+  assert.equal(ru.formatBytes(512), "512 Б");
+  assert.equal(ru.formatBytes(1536), "1,5 КБ");
+  assert.equal(ru.formatTokens(1500), "1,5 тыс.");
+  assert.equal(ru.formatTokens(12_500_000), "12,5 млн");
+  assert.equal(ru.formatDurationMs(42_000), "42 с");
+  assert.equal(ru.formatDurationMs(185_000), "3 мин 05 с");
+  assert.equal(ru.formatDurationMs(7_620_000), "2 ч 07 мин");
+  assert.match(ru.formatShortDateTime("2026-11-26T14:03:22"), /^26\.11,?\s+14:03:22$/);
+  assert.equal(ru.formatTableDate(new Date("2026-11-26T14:03:22")), "26.11 14:03");
+  assert.equal(ru.formatTableDate(new Date("2026-11-26T14:03:22"), true), "26.11.2026 14:03:22");
+});
 
 test("formatBytes picks the unit and keeps one decimal above bytes", () => {
   assert.equal(formatBytes(512), "512 B");

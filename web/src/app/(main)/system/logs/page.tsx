@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { t } from "@/i18n";
 import { openSSE } from "@/lib/api";
 import { auth } from "@/lib/auth";
+import { formatTableDate } from "@/lib/format";
 import { MOCK } from "@/lib/mock/enabled";
 import type { LogLine } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -71,8 +72,7 @@ const levelDot: Record<LogLine["level"], string> = {
 function fmtTime(ts: string) {
   const d = new Date(ts);
   if (isNaN(d.getTime())) return "";
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  return formatTableDate(d, true);
 }
 
 export default function LogsPage() {

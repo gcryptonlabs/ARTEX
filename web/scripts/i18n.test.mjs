@@ -7,15 +7,23 @@ import test from "node:test";
 import vm from "node:vm";
 
 const sourceURL = new URL("../src/i18n/index.ts", import.meta.url);
-const require = createRequire(sourceURL);
+const loadRelative = createRequire(sourceURL);
+const require = (id) => loadRelative(id === "./ru-plurals" ? "./ru-plurals.ts" : id);
 const code = ts.transpileModule(readFileSync(sourceURL, "utf8"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true },
 }).outputText;
 
-function load({ saved = null, languages = ["en-US"], language = "en-US", blocked = false, server = false } = {}) {
+function load({
+  saved = null,
+  languages = ["en-US"],
+  language = "en-US",
+  blocked = false,
+  server = false,
+  auto = true,
+} = {}) {
   const writes = [];
   let reloads = 0;
-  const context = { exports: {}, require };
+  const context = { exports: {}, require, process: { env: auto ? { NEXT_PUBLIC_ARTEX_LOCALE: "auto" } : {} } };
   if (!server) {
     context.document = { documentElement: { lang: "en" } };
     context.window = {
@@ -42,7 +50,23 @@ function load({ saved = null, languages = ["en-US"], language = "en-US", blocked
   return { api: context.exports, document: context.document, writes, reloads: () => reloads };
 }
 
-test("static export remains English and unknown keys fall back safely", () => {
+test("the RU edition starts in Russian and respects explicit language choices", () => {
+  const { api } = load({ server: true, auto: false });
+  assert.equal(api.locale, "ru");
+  assert.equal(api.intlLocale, "ru-RU");
+  assert.equal(api.t("Sign in"), "Войти");
+  assert.equal(api.t("{count} tasks", { count: 21 }), "21 задача");
+  assert.equal(api.t("{count} tasks", { count: 12 }), "12 задач");
+  for (const options of [{}, { languages: ["tr-TR"] }, { blocked: true }, { saved: "unknown" }]) {
+    const browser = load({ auto: false, ...options });
+    assert.equal(browser.api.locale, "ru");
+    assert.equal(browser.document.documentElement.lang, "ru");
+  }
+  assert.equal(load({ auto: false, saved: "en", languages: ["ru-RU"] }).api.locale, "en");
+  assert.equal(load({ auto: false, saved: "zh-CN" }).api.locale, "zh-CN");
+});
+
+test("automatic mode prerenders English and unknown keys fall back safely", () => {
   const { api } = load({ server: true });
   assert.equal(api.locale, "en");
   assert.equal(api.intlLocale, "en-US");

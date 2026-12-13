@@ -14,12 +14,13 @@ import ru from "./locales/ru.json";
 import tr from "./locales/tr.json";
 import vi from "./locales/vi.json";
 import zhCN from "./locales/zh-CN.json";
+import { russianPlural } from "./ru-plurals";
 
 export type Locale = "tr" | "en" | "ru" | "zh-CN" | "vi";
 
-// Used when nothing is saved and the browser language is not one of LOCALES,
-// and for the static prerender, which has no browser.
-export const DEFAULT_LOCALE: Locale = "en";
+// Static HTML and first visits use Russian unless browser detection is requested at build time.
+const autoDetect = process.env.NEXT_PUBLIC_ARTEX_LOCALE === "auto";
+export const DEFAULT_LOCALE: Locale = autoDetect ? "en" : "ru";
 
 export const LOCALES: { code: Locale; label: string }[] = [
   { code: "tr", label: "Türkçe" },
@@ -55,8 +56,9 @@ function detectLocale(): Locale {
     const match = LOCALES.find((l) => l.code === saved);
     if (match) return match.code;
   } catch {
-    /* storage blocked: fall through to the browser language */
+    /* Storage blocked. Use the configured first-visit policy. */
   }
+  if (!autoDetect) return DEFAULT_LOCALE;
   for (const lang of window.navigator.languages ?? [window.navigator.language]) {
     const tag = lang?.toLowerCase();
     const base = tag?.split("-")[0];
@@ -81,7 +83,8 @@ const dict = DICTIONARIES[locale];
 export type TVars = Record<string, string | number>;
 
 export function t(key: string, vars?: TVars): string {
-  const s = Object.hasOwn(dict, key) ? dict[key] : key;
+  const plural = locale === "ru" && typeof vars?.count === "number" ? russianPlural(key, vars.count) : undefined;
+  const s = plural ?? (Object.hasOwn(dict, key) ? dict[key] : key);
   if (!vars) return s;
   return s.replace(/\{(\w+)\}/g, (m, name: string) => (Object.hasOwn(vars, name) ? String(vars[name]) : m));
 }
@@ -91,7 +94,7 @@ export function setLocale(next: Locale) {
   try {
     window.localStorage.setItem(STORAGE_KEY, next);
   } catch {
-    /* storage blocked: fall back to browser-language detection on reload */
+    /* Storage blocked. Use the configured first-visit policy on reload. */
   }
   window.location.reload();
 }

@@ -3,6 +3,7 @@
 // self-consistent (one company "Acme", a few tasks, findings, exploration graph,
 // sessions/activity, traffic, agents, etc.) so every page looks populated.
 
+import { locale } from "@/i18n";
 import type {
   Activity,
   Agent,
@@ -46,6 +47,7 @@ import type {
   TrafficStreamMessage,
 } from "@/lib/types";
 
+const isRussian = locale === "ru";
 const T = (iso: string) => iso; // readability helper for timestamps
 
 // ── Tasks ──────────────────────────────────────────────────────────────────
@@ -54,11 +56,15 @@ export const ACTIVE_TASK = "t-acme-web";
 export const tasks: Task[] = [
   {
     id: "t-acme-web",
-    name: "Acme external web & admin",
+    name: isRussian ? "Сайт и панель управления Acme" : "Acme external web & admin",
     category_id: 1,
-    category_name: "External assessment",
-    description: "External penetration of the Acme official site and admin (acme.com)",
-    goal: "Gain admin access to acme.com and confirm user sensitive data can be read.",
+    category_name: isRussian ? "Внешние сервисы" : "External assessment",
+    description: isRussian
+      ? "Публичный сайт и административная панель Acme"
+      : "External penetration of the Acme official site and admin (acme.com)",
+    goal: isRussian
+      ? "Проверить защиту данных пользователей."
+      : "Gain admin access to acme.com and confirm user sensitive data can be read.",
     status: "running",
     created_at: T("2026-11-12T09:12:00Z"),
     created_unix: 1795079520,
@@ -81,11 +87,15 @@ export const tasks: Task[] = [
   },
   {
     id: "t-acme-api",
-    name: "Acme API authz & injection",
+    name: isRussian ? "Права доступа к API Acme" : "Acme API authz & injection",
     category_id: 2,
-    category_name: "API focus",
-    description: "Authorization bypass and injection testing on api.acme.com",
-    goal: "Assess authorization bypass (IDOR) and injection risks on the api.acme.com order/user APIs.",
+    category_name: isRussian ? "Проверка API" : "API focus",
+    description: isRussian
+      ? "Проверка правил доступа к API"
+      : "Authorization bypass and injection testing on api.acme.com",
+    goal: isRussian
+      ? "Сверить права на просмотр заказов и профилей."
+      : "Assess authorization bypass (IDOR) and injection risks on the api.acme.com order/user APIs.",
     status: "running",
     created_at: T("2026-11-13T14:05:00Z"),
     created_unix: 1795182900,
@@ -108,11 +118,13 @@ export const tasks: Task[] = [
   },
   {
     id: "t-shop-pay",
-    name: "Shop payment flows",
+    name: isRussian ? "Платежи в магазине" : "Shop payment flows",
     category_id: 2,
-    category_name: "API focus",
-    description: "shop.acme.com payment and order flows",
-    goal: "Assess authorization bypass, amount tampering and race condition risks on the payment and order APIs.",
+    category_name: isRussian ? "Проверка API" : "API focus",
+    description: isRussian ? "Оформление заказов и оплата" : "shop.acme.com payment and order flows",
+    goal: isRussian
+      ? "Проверить корректность суммы и статуса заказа."
+      : "Assess authorization bypass, amount tampering and race condition risks on the payment and order APIs.",
     status: "paused",
     created_at: T("2026-11-10T08:30:00Z"),
     created_unix: 1794904200,
@@ -134,11 +146,15 @@ export const tasks: Task[] = [
   },
   {
     id: "t-vpn-edge",
-    name: "Perimeter recon",
+    name: isRussian ? "Сетевой периметр" : "Perimeter recon",
     category_id: 1,
-    category_name: "External assessment",
-    description: "External attack surface reconnaissance (VPN / perimeter services)",
-    goal: "Identify exploitable perimeter services exposed by acme.com.",
+    category_name: isRussian ? "Внешние сервисы" : "External assessment",
+    description: isRussian
+      ? "Сводка по VPN и внешним сервисам"
+      : "External attack surface reconnaissance (VPN / perimeter services)",
+    goal: isRussian
+      ? "Составить перечень доступных сервисов."
+      : "Identify exploitable perimeter services exposed by acme.com.",
     status: "done",
     created_at: T("2026-11-06T08:00:00Z"),
     created_unix: 1794556800,
@@ -165,14 +181,14 @@ export const tasks: Task[] = [
 export const taskCategories: TaskCategory[] = [
   {
     id: 1,
-    name: "External assessment",
+    name: isRussian ? "Внешние сервисы" : "External assessment",
     task_count: 2,
     created_at: T("2026-11-06T08:00:00Z"),
     updated_at: T("2026-11-13T08:00:00Z"),
   },
   {
     id: 2,
-    name: "API focus",
+    name: isRussian ? "Проверка API" : "API focus",
     task_count: 2,
     created_at: T("2026-11-07T08:00:00Z"),
     updated_at: T("2026-11-12T08:00:00Z"),

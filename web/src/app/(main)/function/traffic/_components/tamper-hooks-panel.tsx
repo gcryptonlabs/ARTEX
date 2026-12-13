@@ -559,8 +559,8 @@ export function TamperHooksPanel({ recentExchanges = [] }: { recentExchanges?: T
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="request">request</SelectItem>
-                      <SelectItem value="response">response</SelectItem>
+                      <SelectItem value="request">{t("Request")}</SelectItem>
+                      <SelectItem value="response">{t("Response")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

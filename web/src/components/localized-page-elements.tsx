@@ -12,6 +12,11 @@ export function LocalizedPageElements({ initialTitle }: { initialTitle: string }
   return (
     <>
       <title>{synced ? APP_CONFIG.meta.title : initialTitle}</title>
+      {synced && process.env.NEXT_PUBLIC_MOCK === "1" && (
+        <div className="pointer-events-none fixed bottom-2 left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-full border bg-background/95 px-3 py-1 text-xs shadow-sm">
+          {t("Demo · Sample data only")}
+        </div>
+      )}
       <Toaster containerAriaLabel={synced ? t("Notifications") : undefined} />
     </>
   );
