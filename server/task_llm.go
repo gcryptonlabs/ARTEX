@@ -806,7 +806,16 @@ func (s *Server) agentsForTask(t *Task) *taskAgentBundle {
 	wk.SetMaxTokens(workerRuntime.maxTokens)       // as above, the output cap also follows the currently active profile
 	wk.SetNoaEnabled(s.m.NoaCompactionEnabled)     // experimental: noa context compaction (platform-level switch, read every run)
 	wk.SetRunTimeout(time.Duration(s.agentRunSeconds("worker")) * time.Second)
-	wk.SetProxy(s.m.ProxyAddr(), s.m.ProxyCACert())
+	if agent.SandboxRequired() {
+		// Sandboxed workers egress through their per-task egress container
+		// (clean CONNECT tunnel to Tor); the panel recording MITM proxy
+		// (127.0.0.1:8788) is unreachable from the worker and its CA path
+		// does not exist in the worker container, so injecting it only
+		// breaks curl/TLS. Let the container egress env + system CA stand.
+		wk.SetProxy("", "")
+	} else {
+		wk.SetProxy(s.m.ProxyAddr(), s.m.ProxyCACert())
+	}
 	if s.m.traffic != nil {
 		wk.SetGateTraffic(s.m.traffic)
 	}

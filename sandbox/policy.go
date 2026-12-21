@@ -148,6 +148,12 @@ type EgressPolicy struct {
 	// Kubernetes backend passes cluster and metadata ranges here).
 	Never []netip.Prefix
 
+	// AllowAll permits egress to any destination that is not a default-denied
+	// private/metadata/loopback/IPv6 address (ARTEX_EGRESS_ALLOW_ALL). The
+	// per-task domain/CIDR scope is bypassed; deny rules, the Never list and
+	// management-network protections stay.
+	AllowAll bool
+
 	domainSet    map[string]struct{}
 	domainSetLen int
 	// Reload is panel-owned. The container proxy receives an immutable policy.
@@ -470,6 +476,9 @@ func (p *EgressPolicy) domainAllowed(host string) bool {
 	if h == "" {
 		return false
 	}
+	if p.AllowAll {
+		return true
+	}
 	if p.domainSet != nil && len(p.Domains) == p.domainSetLen {
 		for rem := h; ; {
 			if _, ok := p.domainSet[rem]; ok {
@@ -685,6 +694,12 @@ func (p *EgressPolicy) ResolveAndCheck(ctx context.Context, host string) (netip.
 		if r, hit := p.deniedAddr(addr); hit {
 			return addr, fmt.Errorf("egress denied: IP %s is %s", addr, denyReason(r))
 		}
+		if p.AllowAll {
+			if p.inNever(addr) {
+				return addr, fmt.Errorf("egress denied: IP %s is private/metadata/loopback/IPv6", addr)
+			}
+			return addr, nil
+		}
 		if !p.ipInScopeCIDR(addr) {
 			return addr, fmt.Errorf("egress denied: IP %s is not in task scope CIDRs%s", addr, egressScopeHint)
 		}
@@ -844,6 +859,12 @@ func (p *EgressPolicy) CheckURL(ctx context.Context, rawURL string) error {
 		}
 		if r, hit := p.deniedAddr(addr); hit {
 			return fmt.Errorf("egress denied: IP %s is %s", addr, denyReason(r))
+		}
+		if p.AllowAll {
+			if p.inNever(addr) {
+				return fmt.Errorf("egress denied: IP %s is private/metadata/loopback/IPv6", addr)
+			}
+			return nil
 		}
 		if !p.ipInScopeCIDR(addr) {
 			return fmt.Errorf("egress denied: IP %s is not in task scope CIDRs%s", addr, egressScopeHint)

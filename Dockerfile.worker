@@ -36,6 +36,21 @@ COPY cmd/artex-nmap/ ./cmd/artex-nmap/
 RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath -ldflags="-s -w" -o /out/artex-exec-wrap ./cmd/artex-exec-wrap \
  && CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath -ldflags="-s -w" -o /out/artex-nmap ./cmd/artex-nmap
 
+# Prod research toolset (httpx, katana, nuclei) for the worker. Kept as plain
+# downloads for parity with the deployed worker build.
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS tools
+ARG TARGETARCH=amd64
+RUN set -eux; \
+    apt-get update && apt-get install -y --no-install-recommends ca-certificates curl unzip xz-utils && rm -rf /var/lib/apt/lists/*; \
+    mkdir -p /out /tmp/dl; \
+    curl -fsSL -o /tmp/dl/httpx.zip "https://github.com/projectdiscovery/httpx/releases/download/v1.7.2/httpx_1.7.2_linux_${TARGETARCH}.zip"; \
+    unzip -qo /tmp/dl/httpx.zip -d /tmp/dl/httpx && install -m 0755 /tmp/dl/httpx/httpx /out/httpx; \
+    curl -fsSL -o /tmp/dl/katana.zip "https://github.com/projectdiscovery/katana/releases/download/v1.2.2/katana_1.2.2_linux_${TARGETARCH}.zip"; \
+    unzip -qo /tmp/dl/katana.zip -d /tmp/dl/katana && install -m 0755 /tmp/dl/katana/katana /out/katana; \
+    curl -fsSL -o /tmp/dl/nuclei.zip "https://github.com/projectdiscovery/nuclei/releases/download/v3.4.10/nuclei_3.4.10_linux_${TARGETARCH}.zip"; \
+    unzip -qo /tmp/dl/nuclei.zip -d /tmp/dl/nuclei && install -m 0755 /tmp/dl/nuclei/nuclei /out/nuclei; \
+    rm -rf /tmp/dl
+
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 RUN set -eux; \
     apt-get update; \
@@ -70,6 +85,10 @@ COPY --from=wrap-build /out/ffuf /usr/local/bin/ffuf
 RUN chmod 0755 /usr/local/bin/ffuf
 COPY wordlists/ /opt/wordlists/
 RUN chmod -R a+rX /opt/wordlists
+
+# Prod research toolset binaries.
+COPY --from=tools /out/httpx /out/katana /out/nuclei /usr/local/bin/
+RUN chmod 0755 /usr/local/bin/httpx /usr/local/bin/katana /usr/local/bin/nuclei
 
 # Panel's default skill dir, so ${SKILL_DIR} paths resolve for Bash run here.
 COPY skills/ /app/skills/

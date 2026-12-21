@@ -60,6 +60,18 @@ func main() {
 	if err := policy.SetDeny(deny); err != nil {
 		log.Fatalf("[egress-proxy] invalid deny policy: %v", err)
 	}
+	if v := strings.TrimSpace(os.Getenv("ARTEX_EGRESS_ALLOW_ALL")); v == "1" || strings.EqualFold(v, "true") || strings.EqualFold(v, "yes") {
+		policy.AllowAll = true
+		log.Printf("[egress-proxy] ARTEX_EGRESS_ALLOW_ALL set: task scope bypassed; only private/metadata/loopback/IPv6 denied")
+	}
+	if up := strings.TrimSpace(os.Getenv("ARTEX_EGRESS_UPSTREAM")); up != "" {
+		dialFn, derr := sandbox.UpstreamDialer(up)
+		if derr != nil {
+			log.Fatalf("[egress-proxy] invalid ARTEX_EGRESS_UPSTREAM: %v", derr)
+		}
+		policy.Dialer = dialFn
+		log.Printf("[egress-proxy] upstream enabled: dynamic source-IP rotation via upstream proxy")
+	}
 	proxy := sandbox.NewEgressProxy(policy)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

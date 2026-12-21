@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -59,6 +60,33 @@ func LogSandboxOffBanner() {
 
 // checkSandboxReady verifies artex-runner is reachable and connected to Docker
 // before starting a task in ARTEX_SANDBOX=required mode.
+// sandboxToolingAllowlist is the built-in set of security-research / OSINT /
+// advisory domains that are ALWAYS in egress scope, so agents never need a
+// per-task operator approval to reach them. Real targets still require an
+// explicit approved row in task_scope. Extend at runtime (no rebuild) with
+// ARTEX_SCOPE_TOOLING_EXTRA (comma-separated hostnames).
+func sandboxToolingAllowlist() []string {
+	base := []string{
+		"patchstack.com", "wpscan.com", "wpvulndb.com", "exploit-db.com",
+		"cve.mitre.org", "cve.org", "nvd.nist.gov", "vulners.com",
+		"crt.sh", "web.archive.org", "archive.org",
+		"wordpress.org", "certspotter.com",
+		"shodan.io", "censys.io", "virustotal.com", "otx.alienvault.com",
+		"packetstormsecurity.com", "seclists.org", "rapid7.com",
+		"cisa.gov", "first.org",
+		"github.com", "raw.githubusercontent.com", "gist.githubusercontent.com",
+		"pypi.org", "files.pythonhosted.org",
+	}
+	if extra := strings.TrimSpace(os.Getenv("ARTEX_SCOPE_TOOLING_EXTRA")); extra != "" {
+		for _, d := range strings.Split(extra, ",") {
+			if d = strings.TrimSpace(d); d != "" {
+				base = append(base, d)
+			}
+		}
+	}
+	return base
+}
+
 func (s *Server) checkSandboxReady(ctx context.Context) error {
 	if s.sandboxMode != sandbox.ModeRequired {
 		return nil
@@ -264,6 +292,10 @@ func taskSandboxRunInfoChecked(pg *db.DB, dataDir, taskID string) (agent.Sandbox
 				addCIDR(e.Value)
 			}
 		}
+	}
+	// Built-in research tooling allowlist: always in scope (no operator approval).
+	for _, d := range sandboxToolingAllowlist() {
+		addDom(d)
 	}
 	// Read both actions in one query so a concurrent edit cannot split the
 	// task's allow and block decisions across two different snapshots.

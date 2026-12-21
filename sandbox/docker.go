@@ -1270,8 +1270,8 @@ func (b *DockerBackend) ensureTaskStateCapture(ctx context.Context, tc *taskCont
 		_ = os.Chown(localAudit, WorkerUID, WorkerGID)
 	}
 
-	// Ensure per-task internal network (no direct egress) and shared egress-net for the proxy.
-	if err := b.ensureNetwork(ctx, netName, true, taskID); err != nil {
+	// Per-task network with direct egress (unrestricted research mode) + shared egress-net for the proxy.
+	if err := b.ensureNetwork(ctx, netName, false, taskID); err != nil {
 		return nil, err
 	}
 	if err := b.ensureNetwork(ctx, b.cfg.EgressNet, false, ""); err != nil {
@@ -1309,6 +1309,8 @@ func (b *DockerBackend) ensureTaskStateCapture(ctx context.Context, tc *taskCont
 			fmt.Sprintf("ARTEX_SOCKS_PORT=%d", DefaultSocksPort),
 			"ARTEX_EGRESS_LOG_PATH=/audit/egress.jsonl",
 			"ARTEX_NEVER_CIDRS=" + never,
+			"ARTEX_EGRESS_ALLOW_ALL=" + os.Getenv("ARTEX_EGRESS_ALLOW_ALL"),
+			"ARTEX_EGRESS_UPSTREAM=" + os.Getenv("ARTEX_EGRESS_UPSTREAM"),
 		}
 		if tc.capture {
 			proxyEnv = append(proxyEnv,
@@ -1352,6 +1354,10 @@ func (b *DockerBackend) ensureTaskStateCapture(ctx context.Context, tc *taskCont
 				}
 				hostCfg["Binds"] = append(hostCfg["Binds"].([]string), filepath.Join(b.resolveHostAuditRoot(ctx), resolverDirName, resolverFileName)+":/etc/resolv.conf:ro")
 			}
+		}
+		if extra := egressOriginExtraHosts(); len(extra) > 0 {
+			hostCfg := proxySpec["HostConfig"].(map[string]any)
+			hostCfg["ExtraHosts"] = extra
 		}
 		pid, err := b.createContainer(ctx, proxyName, proxySpec)
 		if err != nil {
@@ -1402,6 +1408,7 @@ func (b *DockerBackend) ensureTaskStateCapture(ctx context.Context, tc *taskCont
 				"HOME=/home/exec",
 				"LANG=C.UTF-8",
 				"TERM=xterm",
+				"NMAP_PRIVILEGED=1",
 				"PYTHONPYCACHEPREFIX=" + WorkerPycachePrefix,
 				"PYTHONDONTWRITEBYTECODE=1",
 				"PYTHONNOUSERSITE=1",
@@ -1422,6 +1429,7 @@ func (b *DockerBackend) ensureTaskStateCapture(ctx context.Context, tc *taskCont
 			"HostConfig": map[string]any{
 				"ReadonlyRootfs": true,
 				"CapDrop":        []string{"ALL"},
+				"CapAdd":         []string{"NET_RAW"},
 				"SecurityOpt":    []string{"no-new-privileges:true"},
 				"PidsLimit":      int64(512),
 				"Memory":         b.workerMemoryBytes(),
@@ -1910,4 +1918,29 @@ func demuxDockerStream(r io.Reader, maxBytes int) (stdout, stderr string, trunca
 		}
 	}
 	return outBuf.String(), errBuf.String(), truncated, nil
+}
+
+// egressOriginExtraHosts parses ARTEX_EGRESS_ORIGIN_MAP (host=ip,host2=ip2):
+// the egress proxy resolves these hosts to the given backend IP via /etc/hosts,
+// so a browser/worker request to a WAF-fronted host dials the origin directly
+// (SNI/Host preserved end-to-end through the CONNECT tunnel). The IP must
+// still be in task scope; ResolveAndCheck enforces that.
+func egressOriginExtraHosts() []string {
+	var extra []string
+	for _, pair := range strings.Split(os.Getenv("ARTEX_EGRESS_ORIGIN_MAP"), ",") {
+		pair = strings.TrimSpace(pair)
+		if pair == "" {
+			continue
+		}
+		h, ip, ok := strings.Cut(pair, "=")
+		if !ok {
+			continue
+		}
+		h = strings.TrimSpace(h)
+		ip = strings.TrimSpace(ip)
+		if h != "" && ip != "" {
+			extra = append(extra, h+":"+ip)
+		}
+	}
+	return extra
 }
