@@ -622,7 +622,7 @@ export function AssetsTab({ taskId }: { taskId: string }) {
                     )}
                   </TableCell>
                   <TableCell className="max-w-48 truncate text-xs">{asset.page_title || "—"}</TableCell>
-                  <TableCell className="text-xs tabular-nums">
+                  <TableCell className="whitespace-nowrap text-xs tabular-nums">
                     {formatBytes(asset.content_length, { empty: "—" })}
                   </TableCell>
                   <TableCell>

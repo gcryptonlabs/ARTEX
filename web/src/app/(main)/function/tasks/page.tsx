@@ -1236,14 +1236,14 @@ const TaskRow = React.memo(function TaskRow({
       <TableCell>
         <StatusBadge domain="task" value={task.status} dot />
       </TableCell>
-      <TableCell className="text-center text-muted-foreground text-xs tabular-nums">
+      <TableCell className="whitespace-nowrap text-center text-muted-foreground text-xs tabular-nums">
         {typeof task.goals_total === "number" && task.goals_total > 0 ? (
           `${task.goals_met}/${task.goals_total}`
         ) : (
           <span className="text-muted-foreground">—</span>
         )}
       </TableCell>
-      <TableCell className="text-center text-xs tabular-nums">
+      <TableCell className="whitespace-nowrap text-center text-xs tabular-nums">
         {(() => {
           const f = task.findings;
           const total = f ? f.critical + f.high + f.medium + f.low : 0;
@@ -1262,7 +1262,7 @@ const TaskRow = React.memo(function TaskRow({
           );
         })()}
       </TableCell>
-      <TableCell className="text-center text-xs tabular-nums">
+      <TableCell className="whitespace-nowrap text-center text-xs tabular-nums">
         {task.in_flight && task.in_flight > 0 ? (
           <span className="font-medium text-foreground">{task.in_flight}</span>
         ) : (
@@ -1976,7 +1976,7 @@ function TaskArchivesPanel({ onChanged }: { onChanged: () => void }) {
                         </div>
                       )}
                     </TableCell>
-                    <TableCell className="text-xs tabular-nums">
+                    <TableCell className="whitespace-nowrap text-xs tabular-nums">
                       {archiveDataTotal(archive).toLocaleString(intlLocale)}
                     </TableCell>
                     <TableCell>

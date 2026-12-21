@@ -478,7 +478,7 @@ export default function LLMRecordsPage() {
                       className={cn("cursor-pointer", selected?.id === rec.id && "bg-accent hover:bg-accent")}
                       onClick={() => selectRecord(rec)}
                     >
-                      <TableCell className="text-xs text-muted-foreground tabular-nums">
+                      <TableCell className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">
                         {formatShortDateTime(rec.ts)}
                       </TableCell>
                       <TableCell className="text-xs font-mono text-muted-foreground">

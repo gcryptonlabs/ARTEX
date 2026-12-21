@@ -922,7 +922,7 @@ export default function TrafficPage() {
                             }
                           />
                         </TableCell>
-                        <TableCell className="text-xs text-muted-foreground tabular-nums">
+                        <TableCell className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">
                           {formatShortDateTime(e.ts)}
                         </TableCell>
                         <TableCell className="font-mono text-xs">{e.host}</TableCell>

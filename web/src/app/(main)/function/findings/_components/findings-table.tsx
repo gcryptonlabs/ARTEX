@@ -366,7 +366,7 @@ export function FindingsTable({
                     <span className="text-muted-foreground">—</span>
                   )}
                 </TableCell>
-                <TableCell className="text-xs text-muted-foreground tabular-nums">
+                <TableCell className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">
                   {formatShortDateTime(f.ts, { seconds: false })}
                 </TableCell>
                 <TableCell onClick={(e) => e.stopPropagation()}>
