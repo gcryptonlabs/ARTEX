@@ -41,7 +41,7 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath -ldfl
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS tools
 ARG TARGETARCH=amd64
 RUN set -eux; \
-    apt-get update && apt-get install -y --no-install-recommends ca-certificates curl unzip xz-utils && rm -rf /var/lib/apt/lists/*; \
+    apt-get update && apt-get install -y --no-install-recommends ca-certificates curl unzip xz-utils git && rm -rf /var/lib/apt/lists/*; \
     mkdir -p /out /tmp/dl; \
     curl -fsSL -o /tmp/dl/httpx.zip "https://github.com/projectdiscovery/httpx/releases/download/v1.7.2/httpx_1.7.2_linux_${TARGETARCH}.zip"; \
     unzip -qo /tmp/dl/httpx.zip -d /tmp/dl/httpx && install -m 0755 /tmp/dl/httpx/httpx /out/httpx; \
@@ -49,6 +49,17 @@ RUN set -eux; \
     unzip -qo /tmp/dl/katana.zip -d /tmp/dl/katana && install -m 0755 /tmp/dl/katana/katana /out/katana; \
     curl -fsSL -o /tmp/dl/nuclei.zip "https://github.com/projectdiscovery/nuclei/releases/download/v3.4.10/nuclei_3.4.10_linux_${TARGETARCH}.zip"; \
     unzip -qo /tmp/dl/nuclei.zip -d /tmp/dl/nuclei && install -m 0755 /tmp/dl/nuclei/nuclei /out/nuclei; \
+    curl -fsSL -o /tmp/dl/subfinder.zip "https://github.com/projectdiscovery/subfinder/releases/download/v2.17.0/subfinder_2.17.0_linux_${TARGETARCH}.zip"; \
+    unzip -qo /tmp/dl/subfinder.zip -d /tmp/dl/subfinder && install -m 0755 /tmp/dl/subfinder/subfinder /out/subfinder; \
+    curl -fsSL -o /tmp/dl/trufflehog.tar.gz "https://github.com/trufflesecurity/trufflehog/releases/download/v3.100.2/trufflehog_3.100.2_linux_${TARGETARCH}.tar.gz"; \
+    tar -xzf /tmp/dl/trufflehog.tar.gz -C /tmp/dl && install -m 0755 /tmp/dl/trufflehog /out/trufflehog; \
+    curl -fsSL -o /tmp/dl/gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz"; \
+    mkdir -p /tmp/dl/gitleaks && tar -xzf /tmp/dl/gitleaks.tar.gz -C /tmp/dl/gitleaks && install -m 0755 /tmp/dl/gitleaks/gitleaks /out/gitleaks; \
+    curl -fsSL -o /tmp/dl/amass.tar.gz "https://github.com/owasp-amass/amass/releases/download/v5.1.3/amass_linux_${TARGETARCH}.tar.gz"; \
+    mkdir -p /tmp/dl/amass && tar -xzf /tmp/dl/amass.tar.gz -C /tmp/dl/amass && find /tmp/dl/amass -type f -name amass -exec install -m 0755 {} /out/amass \; ; \
+    curl -fsSL -o /tmp/dl/sqlmap.tar.gz "https://codeload.github.com/sqlmapproject/sqlmap/tar.gz/7e9a44e9b28e"; \
+    mkdir -p /tmp/dl/sqlmap && tar -xzf /tmp/dl/sqlmap.tar.gz -C /tmp/dl/sqlmap --strip-components=1 && mv /tmp/dl/sqlmap /out/sqlmap; \
+    git clone --depth 1 https://github.com/projectdiscovery/nuclei-templates.git /out/nuclei-templates; \
     rm -rf /tmp/dl
 
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
@@ -87,8 +98,17 @@ COPY wordlists/ /opt/wordlists/
 RUN chmod -R a+rX /opt/wordlists
 
 # Prod research toolset binaries.
-COPY --from=tools /out/httpx /out/katana /out/nuclei /usr/local/bin/
-RUN chmod 0755 /usr/local/bin/httpx /usr/local/bin/katana /usr/local/bin/nuclei
+COPY --from=tools /out/httpx /out/katana /out/nuclei /out/subfinder /out/trufflehog /out/gitleaks /out/amass /usr/local/bin/
+RUN chmod 0755 /usr/local/bin/httpx /usr/local/bin/katana /usr/local/bin/nuclei /usr/local/bin/subfinder /usr/local/bin/trufflehog /usr/local/bin/gitleaks /usr/local/bin/amass
+
+# sqlmap (Python) + nuclei templates + wafw00f.
+COPY --from=tools /out/sqlmap /opt/sqlmap
+RUN ln -s /opt/sqlmap/sqlmap.py /usr/local/bin/sqlmap \
+    && chmod -R a+rX /opt/sqlmap \
+    && apt-get update && apt-get install -y --no-install-recommends python3-pip && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir --break-system-packages wafw00f
+COPY --from=tools /out/nuclei-templates /home/exec/nuclei-templates
+RUN chown -R 10001:10001 /home/exec/nuclei-templates
 
 # Panel's default skill dir, so ${SKILL_DIR} paths resolve for Bash run here.
 COPY skills/ /app/skills/
