@@ -43,8 +43,10 @@ export function formatTokens(n: number): string {
   // Round in tenths of the unit first: 1150 / 100 is exactly 11.5, but
   // (1150 / 1000).toFixed(1) rounds down to "1.1" in binary floating point.
   // From 999,950 the "k" value would round up to "1000k", so switch to "M" there.
-  if (n >= 999_950) return `${ru ? decimal(Math.round(n / 100_000) / 10, true) : Math.round(n / 100_000) / 10}${ru ? " млн" : "M"}`;
-  if (n >= 1000) return `${ru ? decimal(Math.round(n / 100) / 10, true) : Math.round(n / 100) / 10}${ru ? " тыс." : "k"}`;
+  if (n >= 999_950)
+    return `${ru ? decimal(Math.round(n / 100_000) / 10, true) : Math.round(n / 100_000) / 10}${ru ? " млн" : "M"}`;
+  if (n >= 1000)
+    return `${ru ? decimal(Math.round(n / 100) / 10, true) : Math.round(n / 100) / 10}${ru ? " тыс." : "k"}`;
   return String(n);
 }
 
