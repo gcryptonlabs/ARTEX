@@ -629,7 +629,7 @@ export default function TrafficPage() {
             </Popover>
             <div className="relative w-48">
               <Input
-                placeholder="host…"
+                placeholder={t("Host")}
                 value={filters.input.host}
                 onChange={(e) => dispatch({ type: "filterInputChanged", field: "host", value: e.target.value })}
                 className="h-8"
@@ -882,7 +882,7 @@ export default function TrafficPage() {
                         onSort={toggleSort}
                         className="w-36"
                       />
-                      <TableHead className="w-44">host</TableHead>
+                      <TableHead className="w-44">{t("Host")}</TableHead>
                       <TableHead className="w-20">{t("Method")}</TableHead>
                       <TableHead>URL</TableHead>
                       <SortableHead

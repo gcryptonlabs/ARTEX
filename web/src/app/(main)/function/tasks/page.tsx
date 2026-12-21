@@ -124,7 +124,7 @@ import { useQueryState } from "@/hooks/use-query-state";
 import { intlLocale, t } from "@/i18n";
 import { api } from "@/lib/api";
 import { COVERAGE_PROFILES } from "@/lib/coverage-frontier";
-import { formatBytes, formatTokens } from "@/lib/format";
+import { formatBytes, formatTableDate, formatTokens } from "@/lib/format";
 import { getLocalStorageValue, setLocalStorageValue } from "@/lib/local-storage.client";
 import { setVisibleInterval } from "@/lib/polling";
 import { type SortDirection, useStoredSortPreference } from "@/lib/sort-preference";
@@ -209,13 +209,10 @@ function deleteSummary(result: DeleteTaskResult): string {
   return details.length > 0 ? t("Task deleted ({details})", { details: details.join(", ") }) : t("Task deleted");
 }
 
-// fmtDateTime renders a unix-seconds timestamp as a compact local date-time
-// (MM-DD HH:mm), or "—" when unset.
+// Render local time from Unix seconds, or "—" when unset.
 function fmtDateTime(unix?: number): string {
   if (!unix || unix <= 0) return "—";
-  const d = new Date(unix * 1000);
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  return formatTableDate(new Date(unix * 1000));
 }
 
 const STATUS_OPTIONS: { value: TaskStatus; label: string }[] = [

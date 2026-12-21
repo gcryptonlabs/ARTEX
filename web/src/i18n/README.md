@@ -8,15 +8,20 @@ to English. Keep keys, `{name}` placeholders, HTML formatting tags, Go template
 actions and literal command/API examples intact when adding translations.
 
 The registered locales are English (`en`), Turkish (`tr`), French (`fr`), Brazilian
-Portuguese (`pt-BR`), Simplified Chinese (`zh-CN`), Traditional Chinese (Taiwan,
-`zh-TW`) and Vietnamese (`vi`). The Preferences language control renders
-`LOCALES` directly. A saved
-`artex.locale` browser preference takes priority over browser language detection;
-otherwise an exact language tag, then its base language, is matched. Chinese tags
-with the Traditional script or the Taiwan, Hong Kong or Macao locale use
-`zh-TW`; the other Chinese tags use `zh-CN`. Static export
-and unsupported languages retain the English default. Switching language saves
-the preference and reloads the page, following the existing module-level design.
+Portuguese (`pt-BR`), Russian (`ru`), Simplified Chinese (`zh-CN`), Traditional
+Chinese (Taiwan, `zh-TW`) and Vietnamese (`vi`). Setup, sign-in and Preferences
+share a language selector backed by `LOCALES`. The Russian edition defaults to
+Russian on the first visit and during static export. An explicit choice in
+`artex.locale` always wins. To opt into browser detection at build time, set
+`NEXT_PUBLIC_ARTEX_LOCALE=auto`. In auto mode the UI matches the exact language
+tag first, then the base language. Chinese tags with the Traditional script or
+the Taiwan, Hong Kong or Macao locale use `zh-TW`; the other Chinese tags use
+`zh-CN`. Static export and unsupported languages use English in that mode.
+Switching language saves the preference and reloads the page.
+
+Russian integer counters use `ru-plurals.ts`. Keep the source placeholders
+in each form. Sizes, timestamps, durations and token counts use local units
+and formatting. See [the standalone preview](../../preview-ru/README.md).
 
 To add a locale, add `locales/<code>.json` and register it in `Locale`, `LOCALES`,
 `DICTIONARIES` and `INTL_LOCALES` in `index.ts`. Date/number formatting uses

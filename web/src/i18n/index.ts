@@ -12,22 +12,25 @@
 
 import fr from "./locales/fr.json";
 import ptBR from "./locales/pt-BR.json";
+import ru from "./locales/ru.json";
 import tr from "./locales/tr.json";
 import vi from "./locales/vi.json";
 import zhCN from "./locales/zh-CN.json";
 import zhTW from "./locales/zh-TW.json";
+import { russianPlural } from "./ru-plurals";
 
-export type Locale = "tr" | "en" | "fr" | "pt-BR" | "zh-CN" | "zh-TW" | "vi";
+export type Locale = "tr" | "en" | "fr" | "pt-BR" | "ru" | "zh-CN" | "zh-TW" | "vi";
 
-// Used when nothing is saved and the browser language is not one of LOCALES,
-// and for the static prerender, which has no browser.
-export const DEFAULT_LOCALE: Locale = "en";
+// Static HTML and first visits use Russian unless browser detection is requested at build time.
+const autoDetect = process.env.NEXT_PUBLIC_ARTEX_LOCALE === "auto";
+export const DEFAULT_LOCALE: Locale = autoDetect ? "en" : "ru";
 
 export const LOCALES: { code: Locale; label: string }[] = [
   { code: "tr", label: "Türkçe" },
   { code: "en", label: "English" },
   { code: "fr", label: "Français" },
   { code: "pt-BR", label: "Português" },
+  { code: "ru", label: "Русский" },
   { code: "zh-CN", label: "简体中文" },
   { code: "zh-TW", label: "繁體中文（台灣）" },
   { code: "vi", label: "Tiếng Việt" },
@@ -40,6 +43,7 @@ const DICTIONARIES: Record<Locale, Record<string, string>> = {
   en: {},
   fr: fr as Record<string, string>,
   "pt-BR": ptBR as Record<string, string>,
+  ru,
   "zh-CN": zhCN as Record<string, string>,
   "zh-TW": zhTW as Record<string, string>,
   vi: vi as Record<string, string>,
@@ -50,6 +54,7 @@ const INTL_LOCALES: Record<Locale, string> = {
   en: "en-US",
   fr: "fr-FR",
   "pt-BR": "pt-BR",
+  ru: "ru-RU",
   "zh-CN": "zh-CN",
   "zh-TW": "zh-TW",
   vi: "vi-VN",
@@ -63,8 +68,9 @@ function detectLocale(): Locale {
     const match = LOCALES.find((l) => l.code === saved);
     if (match) return match.code;
   } catch {
-    /* storage blocked: fall through to the browser language */
+    /* Storage blocked. Use the configured first-visit policy. */
   }
+  if (!autoDetect) return DEFAULT_LOCALE;
   for (const lang of window.navigator.languages ?? [window.navigator.language]) {
     const tag = lang?.toLowerCase();
     if (!tag) continue;
@@ -93,7 +99,8 @@ const dict = DICTIONARIES[locale];
 export type TVars = Record<string, string | number>;
 
 export function t(key: string, vars?: TVars): string {
-  const s = Object.hasOwn(dict, key) ? dict[key] : key;
+  const plural = locale === "ru" && typeof vars?.count === "number" ? russianPlural(key, vars.count) : undefined;
+  const s = plural ?? (Object.hasOwn(dict, key) ? dict[key] : key);
   if (!vars) return s;
   return s.replace(/\{(\w+)\}/g, (m, name: string) => (Object.hasOwn(vars, name) ? String(vars[name]) : m));
 }
@@ -103,7 +110,7 @@ export function setLocale(next: Locale) {
   try {
     window.localStorage.setItem(STORAGE_KEY, next);
   } catch {
-    /* storage blocked: fall back to browser-language detection on reload */
+    /* Storage blocked. Use the configured first-visit policy on reload. */
   }
   window.location.reload();
 }

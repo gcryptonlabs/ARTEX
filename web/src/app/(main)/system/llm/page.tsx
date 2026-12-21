@@ -627,14 +627,14 @@ function ProfileSheet({
   }
 
   let keyPlaceholder = "sk-…";
-  let keyLabel = "API Key";
+  let keyLabel = t("API Key");
   let basePlaceholder = "https://api.openai.com/v1";
   if (format === "ollama") {
     keyPlaceholder = t("optional — a local Ollama server runs keyless");
     keyLabel = t("API Key (optional for Ollama)");
     basePlaceholder = OLLAMA_DEFAULT_BASE_URL;
   } else if (format === "bedrock-gateway") {
-    keyLabel = "Bearer token";
+    keyLabel = t("Bearer token");
     basePlaceholder = "https://gateway.example.com/bedrock";
     if (keyHint) keyPlaceholder = t("Set ({hint}); leave empty to keep it", { hint: keyHint });
   } else if (keyHint) {
@@ -706,9 +706,9 @@ function ProfileSheet({
                   <SelectItem value="anthropic">Anthropic</SelectItem>
                   <SelectItem value="openai">OpenAI (Chat Completions)</SelectItem>
                   <SelectItem value="openai-responses">OpenAI (Responses API)</SelectItem>
-                  <SelectItem value={OPENAI_COMPATIBLE_PRESET}>Custom OpenAI-compatible</SelectItem>
+                  <SelectItem value={OPENAI_COMPATIBLE_PRESET}>{t("Custom OpenAI-compatible")}</SelectItem>
                   <SelectItem value="ollama">{t("Ollama (local, no key needed)")}</SelectItem>
-                  <SelectItem value="bedrock-gateway">Bedrock gateway</SelectItem>
+                  <SelectItem value="bedrock-gateway">{t("Bedrock gateway")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -793,7 +793,7 @@ function ProfileSheet({
 
           <div className="grid gap-2">
             <Label htmlFor="p-base-url">
-              {format === "bedrock-gateway" ? "Gateway base URL (required)" : t("Base URL (optional)")}
+              {format === "bedrock-gateway" ? t("Gateway base URL (required)") : t("Base URL (optional)")}
             </Label>
             <Input
               id="p-base-url"
@@ -804,16 +804,18 @@ function ProfileSheet({
             />
             {compatPreset && (
               <p className="text-muted-foreground text-xs">
-                End the base URL at <code className="font-mono">/v1</code> — the provider appends{" "}
-                <code className="font-mono">/chat/completions</code> itself. A full endpoint URL is accepted and
-                trimmed. Left empty, this profile uses OpenAI&apos;s public endpoint rather than your own.
+                {t(
+                  "End the base URL at {base}. The provider appends {path} automatically. A full endpoint URL is accepted and trimmed.",
+                  { base: "/v1", path: "/chat/completions" },
+                )}{" "}
+                {t("Left empty, this profile uses OpenAI's public endpoint rather than your own.")}
               </p>
             )}
           </div>
 
           {format === "bedrock-gateway" && (
             <div className="grid gap-2">
-              <Label htmlFor="p-custom-headers">Custom gateway headers (optional)</Label>
+              <Label htmlFor="p-custom-headers">{t("Custom gateway headers (optional)")}</Label>
               <textarea
                 id="p-custom-headers"
                 className="min-h-20 w-full rounded-md border bg-background px-3 py-2 font-mono text-sm"
@@ -823,8 +825,9 @@ function ProfileSheet({
                 spellCheck={false}
               />
               <p className="text-muted-foreground text-xs">
-                One Name: Value per line. Values are encrypted and cannot be viewed after saving. Leave blank to keep
-                saved headers.
+                {t(
+                  "One Name: Value per line. Values are encrypted and cannot be viewed after saving. Leave blank to keep saved headers.",
+                )}
               </p>
               {profile?.custom_headers_set && (
                 <label className="flex items-center gap-2 text-sm">
@@ -833,7 +836,7 @@ function ProfileSheet({
                     checked={clearCustomHeaders}
                     onChange={(e) => dispatch({ type: "clearCustomHeadersChanged", clear: e.target.checked })}
                   />
-                  Clear saved custom headers
+                  {t("Clear saved custom headers")}
                 </label>
               )}
             </div>
