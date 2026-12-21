@@ -100,6 +100,10 @@ const templates = new Map<string, Template>([
   ["Deleted {count} tasks", counted(tasks, ["Удалена ", "Удалено "])],
   ["Deleted {count} tasks ({details})", counted(tasks, ["Удалена ", "Удалено "], " ({details})")],
   ["Deleted {count} traffic records", counted(records, ["Удалена ", "Удалено "], " трафика")],
+  [
+    "Deleted {count} traffic records older than the retention window",
+    counted(records, ["Удалена ", "Удалено "], " трафика старше окна хранения"),
+  ],
   ["Deny {count} request(s)?", counted(requests, "Отклонить ", "?")],
   ["Failed to delete {count} conversations: {details}", counted(conversations, "Не удалось удалить ", " · {details}")],
   ["Found {count} tools", counted(tools, ["Найден ", "Найдено "])],
@@ -134,6 +138,22 @@ const templates = new Map<string, Template>([
     ),
   ],
   ["Uploaded {count} files", counted(files, ["Загружен ", "Загружено "])],
+  [
+    "Turbo mode accepts approvals automatically for {count} unfinished tasks. Block rules and other network controls still apply.",
+    counted(
+      ["незавершённой задачи", "незавершённых задач", "незавершённых задач"],
+      "В режиме Турбо одобрения автоматически принимаются для ",
+      ". Блок-правила и другие сетевые ограничения продолжают действовать.",
+    ),
+  ],
+  [
+    "Unapproved scope entries: {count}. Worker egress is deny-by-default, and an unapproved entry grants nothing until an operator approves it.",
+    counted(
+      ["неподтверждённая запись области", "неподтверждённые записи области", "неподтверждённых записей области"],
+      "",
+      ". Исходящий доступ исполнителя запрещён по умолчанию; неподтверждённая запись ничего не открывает, пока оператор её не одобрит.",
+    ),
+  ],
 ]);
 
 const rules = new Intl.PluralRules("ru");

@@ -38,6 +38,30 @@ test("elapsed time, confirmations and results agree with the counter", () => {
       "Deleted {count} tasks ({details})",
       ["Удалена {count} задача ({details})", "Удалено {count} задачи ({details})", "Удалено {count} задач ({details})"],
     ],
+    [
+      "Deleted {count} traffic records older than the retention window",
+      [
+        "Удалена {count} запись трафика старше окна хранения",
+        "Удалено {count} записи трафика старше окна хранения",
+        "Удалено {count} записей трафика старше окна хранения",
+      ],
+    ],
+    [
+      "Turbo mode accepts approvals automatically for {count} unfinished tasks. Block rules and other network controls still apply.",
+      [
+        "В режиме Турбо одобрения автоматически принимаются для {count} незавершённой задачи. Блок-правила и другие сетевые ограничения продолжают действовать.",
+        "В режиме Турбо одобрения автоматически принимаются для {count} незавершённых задач. Блок-правила и другие сетевые ограничения продолжают действовать.",
+        "В режиме Турбо одобрения автоматически принимаются для {count} незавершённых задач. Блок-правила и другие сетевые ограничения продолжают действовать.",
+      ],
+    ],
+    [
+      "Unapproved scope entries: {count}. Worker egress is deny-by-default, and an unapproved entry grants nothing until an operator approves it.",
+      [
+        "{count} неподтверждённая запись области. Исходящий доступ исполнителя запрещён по умолчанию; неподтверждённая запись ничего не открывает, пока оператор её не одобрит.",
+        "{count} неподтверждённые записи области. Исходящий доступ исполнителя запрещён по умолчанию; неподтверждённая запись ничего не открывает, пока оператор её не одобрит.",
+        "{count} неподтверждённых записей области. Исходящий доступ исполнителя запрещён по умолчанию; неподтверждённая запись ничего не открывает, пока оператор её не одобрит.",
+      ],
+    ],
   ]) {
     assert.ok(Object.hasOwn(dictionary, key), key);
     for (const [i, n] of [21, 22, 11].entries()) assert.equal(russianPlural(key, n), variants[i], key);
