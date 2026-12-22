@@ -198,6 +198,11 @@ if [ "$GO_ONLY" -eq 0 ] && [ "$WEB_ONLY" -eq 0 ]; then
   run_step "posture check" python3 scripts/posture_check_test.py
   run_step "benchmark tests" python3 -m unittest discover -s scripts/benchmark -p 'test_*.py' -v
   run_step "changelog section tests" bash scripts/test-extract-changelog-section.sh
+  if command -v gitleaks >/dev/null 2>&1; then
+    run_step "gitleaks (baseline)" gitleaks detect --source . --baseline-path .gitleaks-baseline.json --redact --no-banner
+  else
+    printf 'note: gitleaks is not installed; skipping the secrets check\n'
+  fi
   run_step "bot context tests" bash scripts/test-bot-context.sh
   run_step "docker socket tests" bash scripts/test-docker-sock.sh
   run_step "build packaging tests" bash scripts/test-build-packaging.sh
