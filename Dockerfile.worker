@@ -60,6 +60,15 @@ RUN set -eux; \
     curl -fsSL -o /tmp/dl/sqlmap.tar.gz "https://codeload.github.com/sqlmapproject/sqlmap/tar.gz/7e9a44e9b28e"; \
     mkdir -p /tmp/dl/sqlmap && tar -xzf /tmp/dl/sqlmap.tar.gz -C /tmp/dl/sqlmap --strip-components=1 && mv /tmp/dl/sqlmap /out/sqlmap; \
     git clone --depth 1 https://github.com/projectdiscovery/nuclei-templates.git /out/nuclei-templates; \
+    git clone --depth 1 https://gitlab.com/exploit-database/exploitdb.git /out/exploitdb; \
+    curl -fsSL -o /tmp/dl/testssl.tar.gz "https://github.com/testssl/testssl.sh/archive/refs/tags/v3.2.5.tar.gz"; \
+    mkdir -p /tmp/dl/testssl && tar -xzf /tmp/dl/testssl.tar.gz -C /tmp/dl/testssl --strip-components=1 && install -m 0755 /tmp/dl/testssl/testssl.sh /out/testssl.sh; \
+    curl -fsSL -o /tmp/dl/jwt_tool.py "https://raw.githubusercontent.com/ticarpi/jwt_tool/v2.3.0/jwt_tool.py"; \
+    install -m 0755 /tmp/dl/jwt_tool.py /out/jwt_tool; \
+    curl -fsSL -o /tmp/dl/kiterunner.tar.gz "https://github.com/assetnote/kiterunner/releases/download/v1.0.2/kiterunner_1.0.2_linux_${TARGETARCH}.tar.gz"; \
+    mkdir -p /tmp/dl/kr && tar -xzf /tmp/dl/kiterunner.tar.gz -C /tmp/dl/kr && find /tmp/dl/kr -type f -name kr -exec install -m 0755 {} /out/kr \; ; \
+    curl -fsSL -o /tmp/dl/routes-small.tar.gz "https://wordlists-cdn.assetnote.io/data/kiterunner/routes-small.kite.tar.gz"; \
+    mkdir -p /out/kiterunner-wordlists && tar -xzf /tmp/dl/routes-small.tar.gz -C /out/kiterunner-wordlists; \
     rm -rf /tmp/dl
 
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
@@ -106,9 +115,26 @@ COPY --from=tools /out/sqlmap /opt/sqlmap
 RUN ln -s /opt/sqlmap/sqlmap.py /usr/local/bin/sqlmap \
     && chmod -R a+rX /opt/sqlmap \
     && apt-get update && apt-get install -y --no-install-recommends python3-pip && rm -rf /var/lib/apt/lists/* \
-    && pip install --no-cache-dir --break-system-packages wafw00f
+    && pip install --no-cache-dir --break-system-packages wafw00f pycryptodome
 COPY --from=tools /out/nuclei-templates /home/exec/nuclei-templates
 RUN chown -R 10001:10001 /home/exec/nuclei-templates
+
+# ExploitDB (searchsploit), testssl.sh, jwt_tool, kiterunner + wordlists.
+COPY --from=tools /out/exploitdb /opt/exploitdb
+RUN ln -s /opt/exploitdb/searchsploit /usr/local/bin/searchsploit \
+    && chmod -R a+rX /opt/exploitdb \
+    && apt-get update && apt-get install -y --no-install-recommends xxd hydra medusa \
+      ruby ruby-dev build-essential libcurl4-openssl-dev libssl-dev zlib1g-dev libxml2-dev libxslt1-dev \
+    && gem install --no-document wpscan \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=tools /out/testssl.sh /usr/local/bin/testssl.sh
+RUN chmod 0755 /usr/local/bin/testssl.sh
+COPY --from=tools /out/jwt_tool /usr/local/bin/jwt_tool
+RUN chmod 0755 /usr/local/bin/jwt_tool
+COPY --from=tools /out/kr /usr/local/bin/kr
+RUN chmod 0755 /usr/local/bin/kr
+COPY --from=tools /out/kiterunner-wordlists /opt/wordlists/kiterunner/
+RUN chmod -R a+rX /opt/wordlists/kiterunner
 
 # Panel's default skill dir, so ${SKILL_DIR} paths resolve for Bash run here.
 COPY skills/ /app/skills/
