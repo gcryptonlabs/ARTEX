@@ -95,6 +95,7 @@ services:
       ARTEX_SHARED_BROWSER: ${ARTEX_SHARED_BROWSER:-}
       ARTEX_SHARED_BROWSER_LOCK_TIMEOUT: ${ARTEX_SHARED_BROWSER_LOCK_TIMEOUT:-}
       # Prod research mode: extra always-in-scope tooling domains for sandbox egress.
+      ARTEX_SCOPE_TOOLING_ALLOWLIST: ${ARTEX_SCOPE_TOOLING_ALLOWLIST:-1}
       ARTEX_SCOPE_TOOLING_EXTRA: ${ARTEX_SCOPE_TOOLING_EXTRA:-}
       # Hierarchical run budgets: unset or 0 = unlimited (no change). See README.
       ARTEX_TASK_BUDGET_TOKENS: ${ARTEX_TASK_BUDGET_TOKENS:-}

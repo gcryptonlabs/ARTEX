@@ -78,8 +78,13 @@ var ToolingAllowlistBase = []string{
 }
 
 // sandboxToolingAllowlist returns the built-in research tooling allowlist plus
-// the runtime extension from ARTEX_SCOPE_TOOLING_EXTRA.
+// the runtime extension from ARTEX_SCOPE_TOOLING_EXTRA. The whole allowlist is
+// enabled by ARTEX_SCOPE_TOOLING_ALLOWLIST=1 (the compose file defaults it on
+// for production); without it, only the operator-approved rows grant egress.
 func sandboxToolingAllowlist() []string {
+	if v := strings.TrimSpace(os.Getenv("ARTEX_SCOPE_TOOLING_ALLOWLIST")); v != "1" && !strings.EqualFold(v, "true") && !strings.EqualFold(v, "yes") {
+		return nil
+	}
 	base := append([]string{}, ToolingAllowlistBase...)
 	if extra := strings.TrimSpace(os.Getenv("ARTEX_SCOPE_TOOLING_EXTRA")); extra != "" {
 		for _, d := range strings.Split(extra, ",") {
