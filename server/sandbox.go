@@ -60,23 +60,27 @@ func LogSandboxOffBanner() {
 
 // checkSandboxReady verifies artex-runner is reachable and connected to Docker
 // before starting a task in ARTEX_SANDBOX=required mode.
-// sandboxToolingAllowlist is the built-in set of security-research / OSINT /
-// advisory domains that are ALWAYS in egress scope, so agents never need a
-// per-task operator approval to reach them. Real targets still require an
-// explicit approved row in task_scope. Extend at runtime (no rebuild) with
+// ToolingAllowlistBase is the fixed set of security-research / OSINT / advisory
+// domains that are ALWAYS in egress scope, so agents never need a per-task
+// operator approval to reach them. Real targets still require an explicit
+// approved row in task_scope. Extend at runtime (no rebuild) with
 // ARTEX_SCOPE_TOOLING_EXTRA (comma-separated hostnames).
+var ToolingAllowlistBase = []string{
+	"patchstack.com", "wpscan.com", "wpvulndb.com", "exploit-db.com",
+	"cve.mitre.org", "cve.org", "nvd.nist.gov", "vulners.com",
+	"crt.sh", "web.archive.org", "archive.org",
+	"wordpress.org", "certspotter.com",
+	"shodan.io", "censys.io", "virustotal.com", "otx.alienvault.com",
+	"packetstormsecurity.com", "seclists.org", "rapid7.com",
+	"cisa.gov", "first.org",
+	"github.com", "raw.githubusercontent.com", "gist.githubusercontent.com",
+	"pypi.org", "files.pythonhosted.org",
+}
+
+// sandboxToolingAllowlist returns the built-in research tooling allowlist plus
+// the runtime extension from ARTEX_SCOPE_TOOLING_EXTRA.
 func sandboxToolingAllowlist() []string {
-	base := []string{
-		"patchstack.com", "wpscan.com", "wpvulndb.com", "exploit-db.com",
-		"cve.mitre.org", "cve.org", "nvd.nist.gov", "vulners.com",
-		"crt.sh", "web.archive.org", "archive.org",
-		"wordpress.org", "certspotter.com",
-		"shodan.io", "censys.io", "virustotal.com", "otx.alienvault.com",
-		"packetstormsecurity.com", "seclists.org", "rapid7.com",
-		"cisa.gov", "first.org",
-		"github.com", "raw.githubusercontent.com", "gist.githubusercontent.com",
-		"pypi.org", "files.pythonhosted.org",
-	}
+	base := append([]string{}, ToolingAllowlistBase...)
 	if extra := strings.TrimSpace(os.Getenv("ARTEX_SCOPE_TOOLING_EXTRA")); extra != "" {
 		for _, d := range strings.Split(extra, ",") {
 			if d = strings.TrimSpace(d); d != "" {

@@ -7,12 +7,14 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/artex/server"
 )
 
 const (
@@ -268,8 +270,16 @@ func TestExportEgressGuardScopeToLists(t *testing.T) {
 	if err != nil {
 		t.Fatalf("export-scope.sh failed: %v\n%s", err, out)
 	}
-	if got := egressListEntries(t, listsDir, "scope-domains.txt"); len(got) != 1 || got[0] != opDom {
-		t.Fatalf("scope-domains.txt entries = %v, want [%s]", got, opDom)
+	if got := egressListEntries(t, listsDir, "scope-domains.txt"); !slices.Contains(got, opDom) || slices.Contains(got, agentDom) {
+		t.Fatalf("scope-domains.txt entries = %v, want operator domain %s present and agent domain %s absent", got, opDom, agentDom)
+	}
+	// The fork's built-in research tooling allowlist is always part of the
+	// exported scope (server.ToolingAllowlistBase); nothing else may appear.
+	extra := slices.DeleteFunc(slices.Clone(egressListEntries(t, listsDir, "scope-domains.txt")), func(d string) bool {
+		return d == opDom || slices.Contains(server.ToolingAllowlistBase, d)
+	})
+	if len(extra) != 0 {
+		t.Fatalf("scope-domains.txt has unexpected entries beyond the operator scope and the tooling allowlist: %v", extra)
 	}
 	if got := egressListEntries(t, listsDir, "scope-cidrs.txt"); len(got) != 1 || got[0] != "198.51.100.0/24" {
 		t.Fatalf("scope-cidrs.txt entries = %v", got)
