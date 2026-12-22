@@ -632,6 +632,9 @@ func (s *Server) seedOrchestrationTools() {
 	s.reseedPlannerPrompt()           // planner prompt: rewrites the "zero intents" justification rules + adds quantitative acceptance checks (one-time)
 	s.reseedWorkerPrompt()            // worker prompt: evidence quotes output lines only, the command goes in detail (one-time)
 	s.seedReporterAgent()             // seeds the "report writer" agent + tool bindings + finding trigger (one-time)
+	s.seedReconAgent()                // seeds the passive-reconnaissance chat agent (one-time)
+	s.seedVerifierAgent()             // seeds the independent finding verifier chat agent (one-time)
+	s.seedReportAgent()               // seeds the client-report writer chat agent (one-time)
 	s.upgradeReporterTriggerMessage() // backfill migration for old DBs: makes the reporter send evidence_version back (one-time)
 	s.seedFindingTrafficTools()       // adds optional evidence params and read-only evidence tools, preserving user config
 	s.seedFindingWorkflowTools()
@@ -1036,6 +1039,101 @@ func (s *Server) seedReporterAgent() {
 		log.Printf("[reporter] failed to create trigger: %v", err)
 	}
 	log.Printf("[reporter] seeded the 'report writer' agent + finding trigger")
+}
+
+// seedReconAgent creates the passive-reconnaissance chat agent and binds the
+// passive toolset (asset inventory, web search, interactive shell, ScopeSentry).
+func (s *Server) seedReconAgent() {
+	const flag = "recon_agent_seed_v1"
+	if v, _, _ := s.m.pg.GetSetting(flag); v == "true" {
+		return
+	}
+	defer func() { _ = s.m.pg.SetSetting(flag, "true") }()
+	if exist, _ := s.m.pg.GetAgentByKey("recon"); exist != nil {
+		return
+	}
+	a, err := s.m.pg.CreateAgent("recon", "Recon",
+		"Passive reconnaissance specialist: builds the asset inventory and attack surface from passive sources (certificates, DNS, public code, search engines, ScopeSentry) before any active testing.")
+	if err != nil {
+		log.Printf("[recon] failed to create agent: %v", err)
+		return
+	}
+	if err := s.m.pg.SeedPromptIfEmpty(a.ID, agent.BuiltinPromptSeeds()["recon"]); err != nil {
+		log.Printf("[recon] seed prompt failed: %v", err)
+	}
+	// Recon executes passive commands, so it gets the task interactive shell.
+	if _, err := s.m.pg.Exec(`UPDATE agents SET interactive_shell = true WHERE id = $1`, a.ID); err != nil {
+		log.Printf("[recon] failed to enable interactive shell: %v", err)
+	}
+	if err := s.m.pg.AddAgentToToolBinding("recon", []string{
+		"list_assets", "insert_assets", "list_companies", "list_findings", "web_search",
+		"shell_open", "shell_send", "shell_read", "shell_close", "shell_list",
+	}); err != nil {
+		log.Printf("[recon] failed to bind tools: %v", err)
+	}
+	// ScopeSentry inventory data is visible to the recon agent directly.
+	if _, err := s.m.pg.Exec(`INSERT INTO agent_visibility (agent_id, resource_kind, resource_id, enabled)
+		SELECT $1, 'mcp', s.id, true FROM mcp_servers s WHERE s.name = 'ScopeSentry' ON CONFLICT DO NOTHING`, a.ID); err != nil {
+		log.Printf("[recon] failed to bind ScopeSentry MCP: %v", err)
+	}
+	log.Printf("[recon] seeded the passive reconnaissance agent")
+}
+
+// seedVerifierAgent creates the independent finding verifier chat agent: it
+// re-checks findings against recorded traffic evidence before reporting.
+func (s *Server) seedVerifierAgent() {
+	const flag = "verifier_agent_seed_v1"
+	if v, _, _ := s.m.pg.GetSetting(flag); v == "true" {
+		return
+	}
+	defer func() { _ = s.m.pg.SetSetting(flag, "true") }()
+	if exist, _ := s.m.pg.GetAgentByKey("verifier"); exist != nil {
+		return
+	}
+	a, err := s.m.pg.CreateAgent("verifier", "Verifier",
+		"Independent finding verifier: re-validates findings against recorded traffic evidence (VERIFIED / NEEDS EVIDENCE / FALSE POSITIVE) to eliminate false positives before reporting.")
+	if err != nil {
+		log.Printf("[verifier] failed to create agent: %v", err)
+		return
+	}
+	if err := s.m.pg.SeedPromptIfEmpty(a.ID, agent.BuiltinPromptSeeds()["verifier"]); err != nil {
+		log.Printf("[verifier] seed prompt failed: %v", err)
+	}
+	if err := s.m.pg.AddAgentToToolBinding("verifier", []string{
+		"list_findings", "list_task_findings", "get_finding_retest_context", "get_finding_traffic",
+		"traffic_search", "traffic_get", "traffic_messages", "diff_identity", "list_assets",
+		"update_finding_report", "get_task_node_detail",
+	}); err != nil {
+		log.Printf("[verifier] failed to bind tools: %v", err)
+	}
+	log.Printf("[verifier] seeded the independent finding verifier agent")
+}
+
+// seedReportAgent creates the client-report writer chat agent.
+func (s *Server) seedReportAgent() {
+	const flag = "report_agent_seed_v1"
+	if v, _, _ := s.m.pg.GetSetting(flag); v == "true" {
+		return
+	}
+	defer func() { _ = s.m.pg.SetSetting(flag, "true") }()
+	if exist, _ := s.m.pg.GetAgentByKey("report"); exist != nil {
+		return
+	}
+	a, err := s.m.pg.CreateAgent("report", "Client report",
+		"Client report writer: turns technical findings into a business-language client report (executive summary, risk rating, remediation priorities) in Markdown, ready for report-docx.py.")
+	if err != nil {
+		log.Printf("[report] failed to create agent: %v", err)
+		return
+	}
+	if err := s.m.pg.SeedPromptIfEmpty(a.ID, agent.BuiltinPromptSeeds()["report"]); err != nil {
+		log.Printf("[report] seed prompt failed: %v", err)
+	}
+	if err := s.m.pg.AddAgentToToolBinding("report", []string{
+		"list_findings", "list_task_findings", "list_assets", "list_companies", "get_finding_traffic", "get_task_node_detail",
+	}); err != nil {
+		log.Printf("[report] failed to bind tools: %v", err)
+	}
+	log.Printf("[report] seeded the client report writer agent")
 }
 
 // seedAutoReportFindingBinding adds "auto" to report_finding's binding ONCE so
