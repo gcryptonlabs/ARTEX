@@ -182,6 +182,18 @@ def main():
     )
     targets = meta.get("targets") or []
     para(doc, "Объём тестирования: " + (", ".join(targets) if targets else meta.get("scope", "—")) + ".")
+    limitations = meta.get("limitations") or []
+    if limitations:
+        p = doc.add_paragraph()
+        r = p.add_run("Ограничения тестирования:")
+        r.bold = True
+        r.font.size = Pt(10.5)
+        r.font.color.rgb = RGBColor(0x9C, 0x27, 0x00)
+        for lim in limitations:
+            lp = doc.add_paragraph()
+            lp.paragraph_format.left_indent = Mm(6)
+            lr = lp.add_run("• " + lim)
+            lr.font.size = Pt(10)
     if total:
         para(doc, "Ключевые рекомендации:")
         for f in sorted(
