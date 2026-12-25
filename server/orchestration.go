@@ -1149,6 +1149,14 @@ func (s *Server) seedVerifierAgent() {
 	}); err != nil {
 		log.Printf("[verifier] failed to bind tools: %v", err)
 	}
+	// Defensive: the finding-workflow migrations bind the traffic readers to
+	// worker+reporter with a shape-guarded UPDATE; whatever the historical
+	// state, never let the verifier seed displace either of them.
+	for _, k := range []string{"traffic_search", "traffic_get", "traffic_blob", "traffic_messages"} {
+		if _, err := s.m.pg.Exec(`UPDATE tools SET agents = agents || '["worker","reporter"]'::jsonb WHERE key=$1 AND system`, k); err != nil {
+			log.Printf("[verifier] failed to restore traffic readers on %s: %v", k, err)
+		}
+	}
 	log.Printf("[verifier] seeded the independent finding verifier agent")
 }
 
