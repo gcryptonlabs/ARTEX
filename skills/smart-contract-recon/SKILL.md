@@ -87,10 +87,21 @@ The platform classifies read-only JSON-RPC methods as read-only; sending transac
 - Static pass if source available: `slither . --filter-paths ...` on the fetched sources (write findings via report_finding only when a real, reproducible issue is confirmed).
 
 ### 4. Incident / exploit replay (local fork)
+- **Fork source (archive, free):** `https://eth-mainnet.public.blastapi.io`
+  (Ethereum archive, no budget/403), `https://arbitrum-one.public.blastapi.io`,
+  `https://base-mainnet.public.blastapi.io`. Other chains have no free archive —
+  use the freshest available block or an operator-provided archive endpoint.
+- **Alchemy is for LIVE reads only:** never fork or trace against it — archive
+  state and heavy tracing burn its compute-unit budget (403). If you must fork
+  from Alchemy, throttle it: `--compute-units-per-second 100 --retries 6
+  --timeout 60000`.
+- **Trace locally, never against the remote RPC:** anvil serves
+  `debug_traceTransaction`/`trace_replayTransaction` on 127.0.0.1:8545 for free.
 - Fork at the block BEFORE the incident:
   ```bash
-  anvil --fork-url "$RPC" --fork-block-number <block-1> --port 8545 &
+  anvil --fork-url https://eth-mainnet.public.blastapi.io --fork-block-number <block-1> --port 8545 &
   cast balance <attacker> --rpc-url http://127.0.0.1:8545
+  cast run <txhash> --rpc-url http://127.0.0.1:8545 --trace   # локальный трейс
   ```
 - Replay the attack tx with `cast run <txhash> --rpc-url http://127.0.0.1:8545` or re-send calldata from a test account (`anvil` unlocked accounts), trace with `cast run --trace` / `anvil` debug endpoints (`debug_traceTransaction`, `trace_replayTransaction`).
 - Verify your hypothesis against the recorded mainnet tx (same events/logs/state changes).

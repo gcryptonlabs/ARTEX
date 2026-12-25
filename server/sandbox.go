@@ -96,6 +96,8 @@ var ToolingResearchBase = []string{
 	"fantom-rpc.publicnode.com",
 	"rpc.ankr.com", "eth.llamarpc.com",
 	"eth-mainnet.g.alchemy.com",
+	"eth-mainnet.public.blastapi.io", "arbitrum-one.public.blastapi.io",
+	"base-mainnet.public.blastapi.io",
 	"ipfs.io", "cloudflare-ipfs.com",
 	"api.mainnet-beta.solana.com", "solscan.io", "api.solscan.io",
 }
