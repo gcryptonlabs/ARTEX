@@ -137,7 +137,10 @@ COPY --from=tools /out/sqlmap /opt/sqlmap
 RUN ln -s /opt/sqlmap/sqlmap.py /usr/local/bin/sqlmap \
     && chmod -R a+rX /opt/sqlmap \
     && apt-get update && apt-get install -y --no-install-recommends python3-pip && rm -rf /var/lib/apt/lists/* \
-    && pip install --no-cache-dir --break-system-packages wafw00f pycryptodome slither-analyzer solc-select web3 eth-account panoramix
+    && pip install --no-cache-dir --break-system-packages wafw00f pycryptodome slither-analyzer solc-select web3 eth-account \
+    && python3 -m venv /opt/panoramix-venv \
+    && /opt/panoramix-venv/bin/pip install --no-cache-dir git+https://github.com/palkeo/panoramix.git \
+    && ln -s /opt/panoramix-venv/bin/panoramix /usr/local/bin/panoramix
 COPY --from=tools /out/nuclei-templates /home/exec/nuclei-templates
 RUN chown -R 10001:10001 /home/exec/nuclei-templates
 
