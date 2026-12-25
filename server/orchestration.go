@@ -632,15 +632,20 @@ func (s *Server) seedOrchestrationTools() {
 	s.reseedPlannerPrompt()           // planner prompt: rewrites the "zero intents" justification rules + adds quantitative acceptance checks (one-time)
 	s.reseedWorkerPrompt()            // worker prompt: evidence quotes output lines only, the command goes in detail (one-time)
 	s.seedReporterAgent()             // seeds the "report writer" agent + tool bindings + finding trigger (one-time)
-	s.seedReconAgent()                // seeds the passive-reconnaissance chat agent (one-time)
-	s.seedVerifierAgent()             // seeds the independent finding verifier chat agent (one-time)
-	s.seedReportAgent()               // seeds the client-report writer chat agent (one-time)
-	s.seedBlockchainAgent()           // seeds the blockchain research chat agent (one-time)
-	s.seedReconTrigger()              // recon fires automatically when a task is created (one-time)
-	s.seedVerifierTrigger()           // verifier fires automatically on new findings (one-time)
 	s.upgradeReporterTriggerMessage() // backfill migration for old DBs: makes the reporter send evidence_version back (one-time)
 	s.seedFindingTrafficTools()       // adds optional evidence params and read-only evidence tools, preserving user config
 	s.seedFindingWorkflowTools()
+	// The fork's extra agents and triggers must seed AFTER the finding-workflow
+	// migrations: those migrations rebind traffic tools from their fresh-DB
+	// default (["worker"]) to ["worker","reporter"] with a shape-guarded UPDATE;
+	// binding the new agents earlier would change the shape and silently skip
+	// the rebind, leaving the reporter without traffic tools.
+	s.seedReconAgent()      // seeds the passive-reconnaissance chat agent (one-time)
+	s.seedVerifierAgent()   // seeds the independent finding verifier chat agent (one-time)
+	s.seedReportAgent()     // seeds the client-report writer chat agent (one-time)
+	s.seedBlockchainAgent() // seeds the blockchain research chat agent (one-time)
+	s.seedReconTrigger()    // recon fires automatically when a task is created (one-time)
+	s.seedVerifierTrigger() // verifier fires automatically on new findings (one-time)
 	s.seedFindingVerificationSchema()  // S1: poe_level / evidence_quotes on update_finding_report, added once per DB
 	s.seedFindingEvidenceSchema()      // optional counterevidence / confidence_rationale on report_finding, added once per DB
 	s.seedFactInputSchema()            // restore record_fact single/batch contracts
