@@ -81,7 +81,22 @@ Butter Network, запущена 24.12) + инвентаризация обра�
   контрактных исследований;
 - Solana: solana-cli + anchor + Helius RPC (если появятся Solana-проекты).
 
-## 4. Что НЕ трогаем
+## 4. Статус реализации (25.12.2026)
+
+- [x] P0 код-фикс JSON-RPC read-only (`intercept/stateful_guard.go`, тесты в
+  `TestClassifyHTTPActionCommandFlags`) — коммит a199d791;
+- [x] P0 инструменты в `Dockerfile.worker`: Foundry v1.11.0, solc 0.8.28 (sha256),
+  heimdall 0.9.3, echidna v2.4.0, solana-cli v4.5.2, slither/solc-select/web3/
+  eth-account — коммит 3e32f4ec;
+- [x] P1 скилл `skills/smart-contract-recon`;
+- [x] P1 предодобрённые research-домены: `server.ToolingResearchBase` +
+  `ARTEX_RESEARCH_SCOPE_EXTRA` (sourcify, 4byte, explorers, публичные RPC);
+- [x] P2 агент `blockchain` (сид + промпт + биндинги, interactive shell);
+- [ ] P1 Etherscan/Bscscan API-ключ — на стороне заказчика: завести бесплатный
+  ключ и положить в task_credentials (`save_task_credential`), скилл его подхватит;
+- [ ] P2 Tenderly API — по ключу заказчика.
+
+## 5. Что НЕ трогаем
 
 - Задачу №37 не закрываем — исследование продолжается; P0-фиксы будут доступны
   новым интентам после пересборки панели/воркера.
