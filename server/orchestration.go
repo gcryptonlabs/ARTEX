@@ -635,6 +635,7 @@ func (s *Server) seedOrchestrationTools() {
 	s.seedReconAgent()                // seeds the passive-reconnaissance chat agent (one-time)
 	s.seedVerifierAgent()             // seeds the independent finding verifier chat agent (one-time)
 	s.seedReportAgent()               // seeds the client-report writer chat agent (one-time)
+	s.seedBlockchainAgent()           // seeds the blockchain research chat agent (one-time)
 	s.seedReconTrigger()              // recon fires automatically when a task is created (one-time)
 	s.seedVerifierTrigger()           // verifier fires automatically on new findings (one-time)
 	s.upgradeReporterTriggerMessage() // backfill migration for old DBs: makes the reporter send evidence_version back (one-time)
@@ -965,6 +966,41 @@ const reporterToolCallMessageV1 = "A vulnerability was just registered via repor
 	" and finally call update_finding_report(finding_id, report) to save it."
 
 // upgradeReporterTriggerMessage refreshes reporter trigger messages that still carry the default copy in old DBs to the new version.
+
+// seedBlockchainAgent creates the blockchain research chat agent: smart-contract
+// auditing and on-chain incident research with the fork's blockchain toolchain
+// (cast/anvil/slither/echidna/heimdall/solc) via the task interactive shell.
+func (s *Server) seedBlockchainAgent() {
+	const flag = "blockchain_agent_seed_v1"
+	if v, _, _ := s.m.pg.GetSetting(flag); v == "true" {
+		return
+	}
+	defer func() { _ = s.m.pg.SetSetting(flag, "true") }()
+	if exist, _ := s.m.pg.GetAgentByKey("blockchain"); exist != nil {
+		return
+	}
+	a, err := s.m.pg.CreateAgent("blockchain", "Blockchain",
+		"Blockchain research specialist: smart-contract auditing, on-chain incident and exploit research, DeFi integrations — verified source retrieval, proxy/ownership/storage analysis, local-fork replay.")
+	if err != nil {
+		log.Printf("[blockchain] failed to create agent: %v", err)
+		return
+	}
+	if err := s.m.pg.SeedPromptIfEmpty(a.ID, agent.BuiltinPromptSeeds()["blockchain"]); err != nil {
+		log.Printf("[blockchain] seed prompt failed: %v", err)
+	}
+	if _, err := s.m.pg.Exec(`UPDATE agents SET interactive_shell = true WHERE id = $1`, a.ID); err != nil {
+		log.Printf("[blockchain] failed to enable interactive shell: %v", err)
+	}
+	if err := s.m.pg.AddAgentToToolBinding("blockchain", []string{
+		"list_assets", "insert_assets", "list_companies", "list_findings", "list_task_findings",
+		"web_search", "get_task_node_detail",
+		"shell_open", "shell_send", "shell_read", "shell_close", "shell_list",
+	}); err != nil {
+		log.Printf("[blockchain] failed to bind tools: %v", err)
+	}
+	log.Printf("[blockchain] seeded the blockchain research agent")
+}
+
 // seedReporterAgent is guarded by reporter_agent_seed_v1 and only writes the trigger when creating the agent, so
 // upgraded DBs never got the new copy — seedFindingTrafficTools backfilled the tool schema with
 // evidence_version, but nothing told the reporter to use it. One-time, and it only overwrites unmodified copy.

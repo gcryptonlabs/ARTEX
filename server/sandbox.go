@@ -77,6 +77,24 @@ var ToolingAllowlistBase = []string{
 	"pypi.org", "files.pythonhosted.org",
 }
 
+// ToolingResearchBase is the fixed set of public blockchain/security research
+// API endpoints that are pre-approved into scope (when the tooling allowlist is
+// enabled), removing per-host approval friction for smart-contract and on-chain
+// incident research. Extend at runtime with ARTEX_RESEARCH_SCOPE_EXTRA.
+var ToolingResearchBase = []string{
+	"sourcify.dev", "repo.sourcify.dev",
+	"4byte.directory", "www.4byte.directory",
+	"etherscan.io", "api.etherscan.io",
+	"bscscan.com", "api.bscscan.com",
+	"polygonscan.com", "api.polygonscan.com",
+	"arbiscan.io", "api.arbiscan.io",
+	"optimistic.etherscan.io", "api-optimistic.etherscan.io",
+	"ethereum-rpc.publicnode.com", "bsc-rpc.publicnode.com",
+	"polygon-bor-rpc.publicnode.com", "arbitrum-one-rpc.publicnode.com",
+	"rpc.ankr.com", "eth.llamarpc.com",
+	"api.mainnet-beta.solana.com", "solscan.io", "api.solscan.io",
+}
+
 // sandboxToolingAllowlist returns the built-in research tooling allowlist plus
 // the runtime extension from ARTEX_SCOPE_TOOLING_EXTRA. The whole allowlist is
 // enabled by ARTEX_SCOPE_TOOLING_ALLOWLIST=1 (the compose file defaults it on
@@ -86,7 +104,15 @@ func sandboxToolingAllowlist() []string {
 		return nil
 	}
 	base := append([]string{}, ToolingAllowlistBase...)
+	base = append(base, ToolingResearchBase...)
 	if extra := strings.TrimSpace(os.Getenv("ARTEX_SCOPE_TOOLING_EXTRA")); extra != "" {
+		for _, d := range strings.Split(extra, ",") {
+			if d = strings.TrimSpace(d); d != "" {
+				base = append(base, d)
+			}
+		}
+	}
+	if extra := strings.TrimSpace(os.Getenv("ARTEX_RESEARCH_SCOPE_EXTRA")); extra != "" {
 		for _, d := range strings.Split(extra, ",") {
 			if d = strings.TrimSpace(d); d != "" {
 				base = append(base, d)

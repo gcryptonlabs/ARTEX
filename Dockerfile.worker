@@ -41,7 +41,7 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath -ldfl
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS tools
 ARG TARGETARCH=amd64
 RUN set -eux; \
-    apt-get update && apt-get install -y --no-install-recommends ca-certificates curl unzip xz-utils git && rm -rf /var/lib/apt/lists/*; \
+    apt-get update && apt-get install -y --no-install-recommends ca-certificates curl unzip xz-utils bzip2 git && rm -rf /var/lib/apt/lists/*; \
     mkdir -p /out /tmp/dl; \
     curl -fsSL -o /tmp/dl/httpx.zip "https://github.com/projectdiscovery/httpx/releases/download/v1.7.2/httpx_1.7.2_linux_${TARGETARCH}.zip"; \
     unzip -qo /tmp/dl/httpx.zip -d /tmp/dl/httpx && install -m 0755 /tmp/dl/httpx/httpx /out/httpx; \
@@ -69,6 +69,19 @@ RUN set -eux; \
     mkdir -p /tmp/dl/kr && tar -xzf /tmp/dl/kiterunner.tar.gz -C /tmp/dl/kr && find /tmp/dl/kr -type f -name kr -exec install -m 0755 {} /out/kr \; ; \
     curl -fsSL -o /tmp/dl/routes-small.tar.gz "https://wordlists-cdn.assetnote.io/data/kiterunner/routes-small.kite.tar.gz"; \
     mkdir -p /out/kiterunner-wordlists && tar -xzf /tmp/dl/routes-small.tar.gz -C /out/kiterunner-wordlists; \
+    curl -fsSL -o /tmp/dl/foundry.sh "https://foundry.paradigm.xyz"; \
+    bash /tmp/dl/foundry.sh; \
+    /root/.foundry/bin/foundryup -v v1.11.0; \
+    install -m 0755 /root/.foundry/bin/cast /root/.foundry/bin/forge /root/.foundry/bin/anvil /root/.foundry/bin/chisel /out/; \
+    curl -fsSL -o /tmp/dl/solc "https://binaries.soliditylang.org/linux-amd64/solc-linux-amd64-v0.8.28+commit.7893614a"; \
+    echo "9a0fb7e0db2c0641dbae1c5cc645dc686820c83af516226abb1c0a2f76636f25  /tmp/dl/solc" | sha256sum -c -; \
+    install -m 0755 /tmp/dl/solc /out/solc-0.8.28; \
+    curl -fsSL -o /tmp/dl/heimdall "https://github.com/Jon-Becker/heimdall-rs/releases/download/0.9.3/heimdall-linux-amd64"; \
+    install -m 0755 /tmp/dl/heimdall /out/heimdall; \
+    curl -fsSL -o /tmp/dl/echidna.tar.gz "https://github.com/crytic/echidna/releases/download/v2.4.0/echidna-2.4.0-x86_64-linux.tar.gz"; \
+    mkdir -p /tmp/dl/echidna && tar -xzf /tmp/dl/echidna.tar.gz -C /tmp/dl/echidna && find /tmp/dl/echidna -type f -name echidna -exec install -m 0755 {} /out/echidna \; ; \
+    curl -fsSL -o /tmp/dl/solana.tar.bz2 "https://github.com/anza-xyz/agave/releases/download/v4.5.2/solana-release-x86_64-unknown-linux-gnu.tar.bz2"; \
+    mkdir -p /tmp/dl/solana && tar -xjf /tmp/dl/solana.tar.bz2 -C /tmp/dl/solana && cp -a /tmp/dl/solana/solana-release/bin/. /out/solana-bin/; \
     rm -rf /tmp/dl
 
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
@@ -92,6 +105,11 @@ RUN set -eux; \
 RUN python3 -X pycache_prefix=/usr/local/lib/artex-pycache -m compileall -q -j0 \
       "$(python3 -c 'import sysconfig; print(sysconfig.get_path("stdlib"))')" /usr/lib/python3/dist-packages
 
+COPY --from=tools /out/cast /out/forge /out/anvil /out/chisel /out/heimdall /out/echidna /usr/local/bin/
+COPY --from=tools /out/solc-0.8.28 /usr/local/bin/solc-0.8.28
+RUN ln -s /usr/local/bin/solc-0.8.28 /usr/local/bin/solc && chmod 0755 /usr/local/bin/solc-0.8.28
+COPY --from=tools /out/solana-bin/ /usr/local/solana-bin/
+RUN ln -s /usr/local/solana-bin/solana /usr/local/bin/solana  && ln -s /usr/local/solana-bin/spl-token /usr/local/bin/spl-token  && ln -s /usr/local/solana-bin/solana-keygen /usr/local/bin/solana-keygen
 COPY --from=wrap-build /out/artex-exec-wrap /usr/local/bin/artex-exec-wrap
 RUN chmod 0755 /usr/local/bin/artex-exec-wrap
 
@@ -115,7 +133,7 @@ COPY --from=tools /out/sqlmap /opt/sqlmap
 RUN ln -s /opt/sqlmap/sqlmap.py /usr/local/bin/sqlmap \
     && chmod -R a+rX /opt/sqlmap \
     && apt-get update && apt-get install -y --no-install-recommends python3-pip && rm -rf /var/lib/apt/lists/* \
-    && pip install --no-cache-dir --break-system-packages wafw00f pycryptodome
+    && pip install --no-cache-dir --break-system-packages wafw00f pycryptodome slither-analyzer solc-select web3 eth-account
 COPY --from=tools /out/nuclei-templates /home/exec/nuclei-templates
 RUN chown -R 10001:10001 /home/exec/nuclei-templates
 
