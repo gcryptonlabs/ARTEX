@@ -70,7 +70,10 @@ The platform classifies read-only JSON-RPC methods as read-only; sending transac
 
 ### 2. Get the source (in order of preference)
 1. **Sourcify (no API key):** `https://repo.sourcify.dev/contracts/full_match/<chainId>/<address>/` → `metadata.json` + `.sol` sources;
-2. **Explorer APIs:** Etherscan family with `$ETHERSCAN_API_KEY` when set (`?module=contract&action=getsourcecode`, `getcontractcreation` for creator, similar-contracts enumeration by creation bytecode); **Blockscout needs no key**: `https://eth.blockscout.com/api/v2/...`;
+2. **Explorer APIs:** Etherscan **V2** with `$ETHERSCAN_API_KEY` when set:
+   `https://api.etherscan.io/v2/api?chainid=1&module=contract&action=getsourcecode&address=0x…&apikey=$ETHERSCAN_API_KEY`
+   (V1 deprecated; `getcontractcreation` for creator, similar-contracts enumeration by creation bytecode);
+   **Blockscout needs no key**: `https://eth.blockscout.com/api/v2/...`;
 3. **4byte.directory (no key)** for function selectors: `https://www.4byte.directory/api/v1/signatures/?hex_signature=0x…`;
 4. **panoramix** for unverified bytecode: fetch `eth_getCode` and run `panoramix <bytecode-file>` locally (offline).
 5. **Code search:** GitHub code search REQUIRES a token (`api.github.com/search/code` → 401 unauthenticated). Keyless alternatives, in order:
