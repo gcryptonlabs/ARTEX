@@ -87,6 +87,7 @@ var ToolingResearchBase = []string{
 	"etherscan.io", "api.etherscan.io",
 	"eth.blockscout.com", "blockscout.com",
 	"api.github.com",
+	"sourcegraph.com", "gitlab.com", "grep.app",
 	"bscscan.com", "api.bscscan.com",
 	"polygonscan.com", "api.polygonscan.com",
 	"arbiscan.io", "api.arbiscan.io",

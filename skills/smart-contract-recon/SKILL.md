@@ -73,7 +73,12 @@ The platform classifies read-only JSON-RPC methods as read-only; sending transac
 2. **Explorer APIs:** Etherscan family with `$ETHERSCAN_API_KEY` when set (`?module=contract&action=getsourcecode`, `getcontractcreation` for creator, similar-contracts enumeration by creation bytecode); **Blockscout needs no key**: `https://eth.blockscout.com/api/v2/...`;
 3. **4byte.directory (no key)** for function selectors: `https://www.4byte.directory/api/v1/signatures/?hex_signature=0x…`;
 4. **panoramix** for unverified bytecode: fetch `eth_getCode` and run `panoramix <bytecode-file>` locally (offline).
-5. **GitHub:** search with `$GITHUB_TOKEN` when set (unauthenticated search rate-limits at ~10 req/min): `curl -H "Authorization: Bearer $GITHUB_TOKEN" https://api.github.com/search/code?q=...`.
+5. **Code search:** GitHub code search REQUIRES a token (`api.github.com/search/code` → 401 unauthenticated). Keyless alternatives, in order:
+   - **Sourcegraph (no key, verified working):** `POST https://sourcegraph.com/.api/graphql` with `{"query":"query { search(query: \"context:global <термин>\", version: V3) { results { matchCount } } }"}`;
+   - **GitLab global search (no key):** `https://gitlab.com/api/v4/projects?search=<имя>`;
+   - web search engines (Google/Bing dorks) for candidate repos;
+   - `$GITHUB_TOKEN` when the operator provides it — the fullest source.
+6. **Cloudflare-walled explorers** (Blockscout "similar contracts", Etherscan HTML): do NOT fight 403 in curl — open the page in the **browser tool** (Playwright) instead, or compare bytecode locally: pull `eth_getCode` (core RPC) of candidate addresses and diff the creation bytecode/keccak hashes yourself.
 
 ### 3. Contract analysis (record every fact with record_fact)
 - **Proxy detection:** read EIP-1967 slots and EIP-1822/2535:
