@@ -33,7 +33,7 @@ The platform classifies read-only JSON-RPC methods as read-only; sending transac
 - From docs/announcements: collect chain, addresses, deployer, relevant txs.
 - Confirm on-chain with `cast`:
   ```bash
-  export RPC="https://ethereum-rpc.publicnode.com"   # or chain-specific public RPC
+  export RPC="${ALCHEMY_MAINNET_URL:-https://ethereum-rpc.publicnode.com}"   # Alchemy when configured, else public RPC
   cast chain-id --rpc-url "$RPC"
   cast code 0xADDRESS --rpc-url "$RPC"          # 0x = no contract
   cast tx <txhash> --rpc-url "$RPC"             # deployer, block, input

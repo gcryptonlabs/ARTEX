@@ -92,6 +92,7 @@ var ToolingResearchBase = []string{
 	"ethereum-rpc.publicnode.com", "bsc-rpc.publicnode.com",
 	"polygon-bor-rpc.publicnode.com", "arbitrum-one-rpc.publicnode.com",
 	"rpc.ankr.com", "eth.llamarpc.com",
+	"eth-mainnet.g.alchemy.com",
 	"api.mainnet-beta.solana.com", "solscan.io", "api.solscan.io",
 }
 
