@@ -91,8 +91,12 @@ var ToolingResearchBase = []string{
 	"optimistic.etherscan.io", "api-optimistic.etherscan.io",
 	"ethereum-rpc.publicnode.com", "bsc-rpc.publicnode.com",
 	"polygon-bor-rpc.publicnode.com", "arbitrum-one-rpc.publicnode.com",
+	"optimism-rpc.publicnode.com", "base-rpc.publicnode.com",
+	"gnosis-rpc.publicnode.com", "avalanche-c-chain-rpc.publicnode.com",
+	"fantom-rpc.publicnode.com",
 	"rpc.ankr.com", "eth.llamarpc.com",
 	"eth-mainnet.g.alchemy.com",
+	"ipfs.io", "cloudflare-ipfs.com",
 	"api.mainnet-beta.solana.com", "solscan.io", "api.solscan.io",
 }
 

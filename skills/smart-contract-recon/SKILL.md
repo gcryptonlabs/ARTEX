@@ -9,6 +9,24 @@ Under an **authorized** engagement, research smart contracts and on-chain activi
 
 ---
 
+## Environment rules (read first)
+
+- **/tmp and /workspace are noexec**: binaries downloaded there will NOT run.
+  Put anything executable in **/home/exec** (e.g. `cd /home/exec`), or use the
+  preinstalled tools in /usr/local/bin.
+- **solc**: prefer the preinstalled `solc` / `solc-0.8.24` / `solc-0.7.6`.
+  If another version is needed, run `solc-select install <ver>` (installs into
+  /home/exec/.solc-select — executable) and `solc-select use <ver>`.
+- **RPC rate limits**: Sourcify (`repo.sourcify.dev`) enforces strict rate
+  limits — on 403 back off a few seconds and retry sequentially (1 request at
+  a time), never in parallel loops. Mirror: the same repo is served over IPFS:
+  `https://ipfs.io/ipns/repo.sourcify.dev/contracts/...` and
+  `https://cloudflare-ipfs.com/ipns/repo.sourcify.dev/contracts/...`.
+- **Multi-chain RPCs**: mainnet via `$ALCHEMY_MAINNET_URL`; other chains via
+  public endpoints (see the table below). Historical state (archive) is only
+  available where the endpoint supports it — if a fork at an old block fails
+  with "missing trie node", use a fresher block or an archive-capable endpoint.
+
 ## Boundaries
 
 | Scope | Allowed | Prohibited |
@@ -22,9 +40,9 @@ The platform classifies read-only JSON-RPC methods as read-only; sending transac
 ## Toolchain available in the worker
 
 - `cast` (RPC calls, storage, ABI, calldata, tx decode), `anvil` (local fork), `forge` (build/test PoC contracts), `chisel` (Solidity snippets);
-- `solc-0.8.28` (`solc`) + `solc-select` (any compiler version on demand);
+- `solc` (default 0.8.28; also `solc-0.8.24`, `solc-0.7.6` preinstalled) + `solc-select` for other versions;
 - `slither` (static audit of verified source), `echidna` (property fuzzing);
-- `heimdall` (EVM bytecode decompiler for unverified contracts);
+- `panoramix` (python EVM bytecode decompiler for unverified contracts);
 - python `web3`, `eth-account`; `solana`, `spl-token` CLI.
 
 ## Workflow
@@ -34,6 +52,17 @@ The platform classifies read-only JSON-RPC methods as read-only; sending transac
 - Confirm on-chain with `cast`:
   ```bash
   export RPC="${ALCHEMY_MAINNET_URL:-https://ethereum-rpc.publicnode.com}"   # Alchemy when configured, else public RPC
+
+  # Other chains (public, no key):
+  # Arbitrum  https://arbitrum-one-rpc.publicnode.com
+  # Optimism  https://optimism-rpc.publicnode.com
+  # Base      https://base-rpc.publicnode.com
+  # Gnosis    https://gnosis-rpc.publicnode.com
+  # Avalanche https://avalanche-c-chain-rpc.publicnode.com
+  # Fantom    https://fantom-rpc.publicnode.com
+  # Polygon   https://polygon-bor-rpc.publicnode.com
+  # BSC       https://bsc-rpc.publicnode.com
+  # Ankr (multi-chain, higher limits): https://rpc.ankr.com/<chain>
   cast chain-id --rpc-url "$RPC"
   cast code 0xADDRESS --rpc-url "$RPC"          # 0x = no contract
   cast tx <txhash> --rpc-url "$RPC"             # deployer, block, input
@@ -43,7 +72,7 @@ The platform classifies read-only JSON-RPC methods as read-only; sending transac
 1. **Sourcify (no API key):** `https://repo.sourcify.dev/contracts/full_match/<chainId>/<address>/` → `metadata.json` + `.sol` sources;
 2. **Explorer API** (Etherscan/Bscscan API key if provided in credentials): `?module=contract&action=getsourcecode`;
 3. **4byte.directory (no key)** for function selectors: `https://www.4byte.directory/api/v1/signatures/?hex_signature=0x…`;
-4. **heimdall** for unverified bytecode: `heimdall decompile --rpc-url "$RPC" --target 0xADDRESS`.
+4. **panoramix** for unverified bytecode: fetch `eth_getCode` and run `panoramix <bytecode-file>` locally (offline).
 
 ### 3. Contract analysis (record every fact with record_fact)
 - **Proxy detection:** read EIP-1967 slots and EIP-1822/2535:

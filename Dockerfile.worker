@@ -72,11 +72,15 @@ RUN set -eux; \
     curl -fsSL -o /tmp/dl/foundry.tar.gz "https://github.com/foundry-rs/foundry/releases/download/v1.11.0/foundry_v1.11.0_linux_amd64.tar.gz"; \
     echo "efd0d8fedb6d8d07c33a66ce3743fe146b63d5f7f673f3e5b77538a0e9088b99  /tmp/dl/foundry.tar.gz" | sha256sum -c -; \
     mkdir -p /tmp/dl/foundry && tar -xzf /tmp/dl/foundry.tar.gz -C /tmp/dl/foundry && install -m 0755 /tmp/dl/foundry/cast /tmp/dl/foundry/forge /tmp/dl/foundry/anvil /tmp/dl/foundry/chisel /out/; \
-    curl -fsSL -o /tmp/dl/solc "https://binaries.soliditylang.org/linux-amd64/solc-linux-amd64-v0.8.28+commit.7893614a"; \
-    echo "9a0fb7e0db2c0641dbae1c5cc645dc686820c83af516226abb1c0a2f76636f25  /tmp/dl/solc" | sha256sum -c -; \
-    install -m 0755 /tmp/dl/solc /out/solc-0.8.28; \
-    curl -fsSL -o /tmp/dl/heimdall "https://github.com/Jon-Becker/heimdall-rs/releases/download/0.9.3/heimdall-linux-amd64"; \
-    install -m 0755 /tmp/dl/heimdall /out/heimdall; \
+    curl -fsSL -o /tmp/dl/solc-0.8.28 "https://binaries.soliditylang.org/linux-amd64/solc-linux-amd64-v0.8.28+commit.7893614a"; \
+    echo "9a0fb7e0db2c0641dbae1c5cc645dc686820c83af516226abb1c0a2f76636f25  /tmp/dl/solc-0.8.28" | sha256sum -c -; \
+    install -m 0755 /tmp/dl/solc-0.8.28 /out/solc-0.8.28; \
+    curl -fsSL -o /tmp/dl/solc-0.8.24 "https://binaries.soliditylang.org/linux-amd64/solc-linux-amd64-v0.8.24+commit.e11b9ed9"; \
+    echo "fb03a29a517452b9f12bcf459ef37d0a543765bb3bbc911e70a87d6a37c30d5f  /tmp/dl/solc-0.8.24" | sha256sum -c -; \
+    install -m 0755 /tmp/dl/solc-0.8.24 /out/solc-0.8.24; \
+    curl -fsSL -o /tmp/dl/solc-0.7.6 "https://binaries.soliditylang.org/linux-amd64/solc-linux-amd64-v0.7.6+commit.7338295f"; \
+    echo "bd69ea85427bf2f4da74cb426ad951dd78db9dfdd01d791208eccc2d4958a6bb  /tmp/dl/solc-0.7.6" | sha256sum -c -; \
+    install -m 0755 /tmp/dl/solc-0.7.6 /out/solc-0.7.6; \
     curl -fsSL -o /tmp/dl/echidna.tar.gz "https://github.com/crytic/echidna/releases/download/v2.4.0/echidna-2.4.0-x86_64-linux.tar.gz"; \
     mkdir -p /tmp/dl/echidna && tar -xzf /tmp/dl/echidna.tar.gz -C /tmp/dl/echidna && find /tmp/dl/echidna -type f -name echidna -exec install -m 0755 {} /out/echidna \; ; \
     curl -fsSL -o /tmp/dl/solana.tar.bz2 "https://github.com/anza-xyz/agave/releases/download/v4.5.2/solana-release-x86_64-unknown-linux-gnu.tar.bz2"; \
@@ -104,9 +108,10 @@ RUN set -eux; \
 RUN python3 -X pycache_prefix=/usr/local/lib/artex-pycache -m compileall -q -j0 \
       "$(python3 -c 'import sysconfig; print(sysconfig.get_path("stdlib"))')" /usr/lib/python3/dist-packages
 
-COPY --from=tools /out/cast /out/forge /out/anvil /out/chisel /out/heimdall /out/echidna /usr/local/bin/
-COPY --from=tools /out/solc-0.8.28 /usr/local/bin/solc-0.8.28
-RUN ln -s /usr/local/bin/solc-0.8.28 /usr/local/bin/solc && chmod 0755 /usr/local/bin/solc-0.8.28
+COPY --from=tools /out/cast /out/forge /out/anvil /out/chisel /out/echidna /usr/local/bin/
+COPY --from=tools /out/solc-0.8.28 /out/solc-0.8.24 /out/solc-0.7.6 /usr/local/bin/
+RUN ln -s /usr/local/bin/solc-0.8.28 /usr/local/bin/solc \
+ && chmod 0755 /usr/local/bin/solc-0.8.28 /usr/local/bin/solc-0.8.24 /usr/local/bin/solc-0.7.6
 COPY --from=tools /out/solana-bin/ /usr/local/solana-bin/
 RUN ln -s /usr/local/solana-bin/solana /usr/local/bin/solana  && ln -s /usr/local/solana-bin/spl-token /usr/local/bin/spl-token  && ln -s /usr/local/solana-bin/solana-keygen /usr/local/bin/solana-keygen
 COPY --from=wrap-build /out/artex-exec-wrap /usr/local/bin/artex-exec-wrap
@@ -132,7 +137,7 @@ COPY --from=tools /out/sqlmap /opt/sqlmap
 RUN ln -s /opt/sqlmap/sqlmap.py /usr/local/bin/sqlmap \
     && chmod -R a+rX /opt/sqlmap \
     && apt-get update && apt-get install -y --no-install-recommends python3-pip && rm -rf /var/lib/apt/lists/* \
-    && pip install --no-cache-dir --break-system-packages wafw00f pycryptodome slither-analyzer solc-select web3 eth-account
+    && pip install --no-cache-dir --break-system-packages wafw00f pycryptodome slither-analyzer solc-select web3 eth-account panoramix
 COPY --from=tools /out/nuclei-templates /home/exec/nuclei-templates
 RUN chown -R 10001:10001 /home/exec/nuclei-templates
 
