@@ -602,9 +602,11 @@ var (
 	// to a public RPC reads state, it does not mutate it. State-mutating
 	// methods (eth_sendTransaction, eth_sendRawTransaction, ...) stay mutating.
 	// jsonRPCMethod captures every `"method":"..."` occurrence in the rendered
-	// command/body; jsonRPCReadOnly lists the known read-only methods
+	// command/body — raw or JSON-encoded (escaped quotes) — so the read-only
+	// override works both on live rendered commands and on JSON-encoded tool
+	// inputs; jsonRPCReadOnly lists the known read-only methods
 	// (Ethereum/EVM + Solana JSON-RPC).
-	jsonRPCMethod   = regexp.MustCompile(`"method"\s*:\s*"([A-Za-z0-9_]+)"`)
+	jsonRPCMethod   = regexp.MustCompile(`\\?"method\\?"\s*:\s*\\?"([A-Za-z0-9_]+)\\?"`)
 	jsonRPCReadOnly = regexp.MustCompile(`^(?:eth_(?:call|get[A-Za-z]+|chainId|blockNumber|estimateGas|feeHistory|gasPrice|maxPriorityFeePerGas|accounts|syncing|createAccessList)|net_version|web3_clientVersion|getAccountInfo|getBalance|getBlock|getBlocks|getBlockCommitment|getBlockHeight|getBlockTime|getClusterNodes|getEpochInfo|getEpochSchedule|getFeeForMessage|getFirstAvailableBlock|getGenesisHash|getHealth|getHighestSnapshotSlot|getIdentity|getInflationGovernor|getInflationRate|getInflationReward|getLargestAccounts|getLatestBlockhash|getLeaderSchedule|getMaxRetransmitSlot|getMaxShredInsertSlot|getMinimumBalanceForRentExemption|getMultipleAccounts|getProgramAccounts|getRecentPerformanceSamples|getRecentPrioritizationFees|getSignatureStatuses|getSignaturesForAddress|getSlot|getSlotLeader|getSlotLeaders|getStakeActivation|getSupply|getTokenAccountBalance|getTokenAccountsByDelegate|getTokenAccountsByOwner|getTokenLargestAccounts|getTokenSupply|getTransaction|getTransactionCount|getVersion|getVoteAccounts|isBlockhashValid|minimumLedgerSlot)$`)
 )
 
