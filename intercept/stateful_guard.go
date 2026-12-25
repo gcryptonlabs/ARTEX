@@ -597,6 +597,15 @@ var (
 	curlAttachedBodyRe   = regexp.MustCompile(`\bcurl\b[^;&|]*\s-[dFT]`)
 	mutatingScriptCallRe = regexp.MustCompile(`(?i)(?:\.(?:post|put|patch|delete)\s*\(|http\.Post|method\s*[=:]\s*["'](?:POST|PUT|PATCH|DELETE)["']|urlopen\s*\([^)]*data\s*=)`)
 	scriptURLRe          = regexp.MustCompile(`(?i)https?://[^\s"'<>\\)\]]+`)
+
+	// JSON-RPC (blockchain nodes) read-only override: an eth_call/eth_get* POST
+	// to a public RPC reads state, it does not mutate it. State-mutating
+	// methods (eth_sendTransaction, eth_sendRawTransaction, ...) stay mutating.
+	// jsonRPCMethod captures every `"method":"..."` occurrence in the rendered
+	// command/body; jsonRPCReadOnly lists the known read-only methods
+	// (Ethereum/EVM + Solana JSON-RPC).
+	jsonRPCMethod   = regexp.MustCompile(`"method"\s*:\s*"([A-Za-z0-9_]+)"`)
+	jsonRPCReadOnly = regexp.MustCompile(`^(?:eth_(?:call|get[A-Za-z]+|chainId|blockNumber|estimateGas|feeHistory|gasPrice|maxPriorityFeePerGas|accounts|syncing|createAccessList)|net_version|web3_clientVersion|getAccountInfo|getBalance|getBlock|getBlocks|getBlockCommitment|getBlockHeight|getBlockTime|getClusterNodes|getEpochInfo|getEpochSchedule|getFeeForMessage|getFirstAvailableBlock|getGenesisHash|getHealth|getHighestSnapshotSlot|getIdentity|getInflationGovernor|getInflationRate|getInflationReward|getLargestAccounts|getLatestBlockhash|getLeaderSchedule|getMaxRetransmitSlot|getMaxShredInsertSlot|getMinimumBalanceForRentExemption|getMultipleAccounts|getProgramAccounts|getRecentPerformanceSamples|getRecentPrioritizationFees|getSignatureStatuses|getSignaturesForAddress|getSlot|getSlotLeader|getSlotLeaders|getStakeActivation|getSupply|getTokenAccountBalance|getTokenAccountsByDelegate|getTokenAccountsByOwner|getTokenLargestAccounts|getTokenSupply|getTransaction|getTransactionCount|getVersion|getVoteAccounts|isBlockhashValid|minimumLedgerSlot)$`)
 )
 
 func isMutatingHTTPMethod(method string) bool {
@@ -652,6 +661,21 @@ func ClassifyHTTPAction(toolName string, input json.RawMessage, renderedText str
 		}
 		_ = json.Unmarshal(input, &in)
 		mutating = isMutatingHTTPMethod(in.Method)
+		if mutating {
+			// Same JSON-RPC read-only override as the Bash branch below.
+			if ms := jsonRPCMethod.FindAllStringSubmatch(string(input), -1); len(ms) > 0 {
+				readOnly := true
+				for _, m := range ms {
+					if !jsonRPCReadOnly.MatchString(m[1]) {
+						readOnly = false
+						break
+					}
+				}
+				if readOnly {
+					mutating = false
+				}
+			}
+		}
 	default:
 		text := renderedText
 		if text == "" && len(input) > 0 {
@@ -661,6 +685,24 @@ func ClassifyHTTPAction(toolName string, input json.RawMessage, renderedText str
 			mutatingBodyFlagRe.MatchString(text) ||
 			curlAttachedBodyRe.MatchString(text) ||
 			mutatingScriptCallRe.MatchString(text)
+		// Blockchain nodes: a POST whose body only carries read-only JSON-RPC
+		// methods (eth_call, eth_getCode, getBalance, ...) reads state and is
+		// not a mutation. Any non-read-only method in the same payload keeps
+		// the action mutating.
+		if mutating {
+			if ms := jsonRPCMethod.FindAllStringSubmatch(text, -1); len(ms) > 0 {
+				readOnly := true
+				for _, m := range ms {
+					if !jsonRPCReadOnly.MatchString(m[1]) {
+						readOnly = false
+						break
+					}
+				}
+				if readOnly {
+					mutating = false
+				}
+			}
+		}
 	}
 	return hosts, mutating
 }

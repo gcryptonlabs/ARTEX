@@ -392,6 +392,18 @@ func TestClassifyHTTPActionCommandFlags(t *testing.T) {
 		// -o takes a value, so in -oX the X is the output file name, not a
 		// method flag; the no-argument short-option class keeps this read-only.
 		{`curl -oX POST https://target.lab.local/`, false},
+		// JSON-RPC read-only override: a POST whose body only carries
+		// read-only blockchain methods is NOT a mutation.
+		{`curl -s -X POST -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","method":"eth_call","params":[],"id":1}' https://target.lab.local/rpc`, false},
+		{`curl -s -X POST --data '{"jsonrpc":"2.0","id":1,"method":"eth_getStorageAt","params":["0xabc","0x1","latest"]}' https://target.lab.local/rpc`, false},
+		{`curl -s -X POST --data '{"jsonrpc":"2.0","id":1,"method":"getBalance","params":["addr"]}' https://target.lab.local`, false},
+		// A state-mutating JSON-RPC method keeps the action mutating.
+		{`curl -s -X POST --data '{"jsonrpc":"2.0","id":1,"method":"eth_sendTransaction","params":[]}' https://target.lab.local/rpc`, true},
+		{`curl -s -X POST --data '{"jsonrpc":"2.0","id":1,"method":"eth_sendRawTransaction","params":["0x"]}' https://target.lab.local/rpc`, true},
+		// Mixed payload: any non-read-only method keeps it mutating.
+		{`curl -s -X POST --data '{"jsonrpc":"2.0","id":1,"method":"eth_call","params":[]} {"jsonrpc":"2.0","id":2,"method":"eth_sendTransaction"}' https://target.lab.local/rpc`, true},
+		// A non-JSON-RPC POST body is unaffected.
+		{`curl -X POST --data '{"role":"admin"}' https://target.lab.local/api/users`, true},
 	}
 	for _, c := range cases {
 		input, _ := json.Marshal(map[string]string{"command": c.command})
