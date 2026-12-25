@@ -640,12 +640,12 @@ func (s *Server) seedOrchestrationTools() {
 	// default (["worker"]) to ["worker","reporter"] with a shape-guarded UPDATE;
 	// binding the new agents earlier would change the shape and silently skip
 	// the rebind, leaving the reporter without traffic tools.
-	s.seedReconAgent()      // seeds the passive-reconnaissance chat agent (one-time)
-	s.seedVerifierAgent()   // seeds the independent finding verifier chat agent (one-time)
-	s.seedReportAgent()     // seeds the client-report writer chat agent (one-time)
-	s.seedBlockchainAgent() // seeds the blockchain research chat agent (one-time)
-	s.seedReconTrigger()    // recon fires automatically when a task is created (one-time)
-	s.seedVerifierTrigger() // verifier fires automatically on new findings (one-time)
+	s.seedReconAgent()                 // seeds the passive-reconnaissance chat agent (one-time)
+	s.seedVerifierAgent()              // seeds the independent finding verifier chat agent (one-time)
+	s.seedReportAgent()                // seeds the client-report writer chat agent (one-time)
+	s.seedBlockchainAgent()            // seeds the blockchain research chat agent (one-time)
+	s.seedReconTrigger()               // recon fires automatically when a task is created (one-time)
+	s.seedVerifierTrigger()            // verifier fires automatically on new findings (one-time)
 	s.seedFindingVerificationSchema()  // S1: poe_level / evidence_quotes on update_finding_report, added once per DB
 	s.seedFindingEvidenceSchema()      // optional counterevidence / confidence_rationale on report_finding, added once per DB
 	s.seedFactInputSchema()            // restore record_fact single/batch contracts
