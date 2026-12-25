@@ -369,6 +369,7 @@ func TestClassifyHTTPActionCommandFlags(t *testing.T) {
 	cases := []struct {
 		command  string
 		mutating bool
+		hosts    []string // nil = [target.lab.local]
 	}{
 		{`curl -f https://target.lab.local/health`, false},
 		{`curl -s -D - https://target.lab.local/`, false},
@@ -406,13 +407,24 @@ func TestClassifyHTTPActionCommandFlags(t *testing.T) {
 		{`curl -X POST --data '{"role":"admin"}' https://target.lab.local/api/users`, true},
 		// Sourcegraph GraphQL search is a query, not a mutation: parallel
 		// research tracks must not serialize on a mutation lease.
-		{`curl -s -X POST -H 'Content-Type: application/json' --data '{"query":"query { search(query: \"foo\") { results { matchCount } } }"}' https://sourcegraph.com/.api/graphql`, false},
+		{`curl -s -X POST -H 'Content-Type: application/json' --data '{"query":"query { search(query: \"foo\") { results { matchCount } } }"}' https://sourcegraph.com/.api/graphql`, false, []string{"sourcegraph.com"}},
 	}
 	for _, c := range cases {
 		input, _ := json.Marshal(map[string]string{"command": c.command})
 		hosts, mutating := ClassifyHTTPAction("Bash", input, "", "")
-		if len(hosts) != 1 || hosts[0] != "target.lab.local" {
-			t.Errorf("%s: hosts = %v, want [target.lab.local]", c.command, hosts)
+		wantHosts := c.hosts
+		if wantHosts == nil {
+			wantHosts = []string{"target.lab.local"}
+		}
+		if len(hosts) != len(wantHosts) {
+			t.Errorf("%s: hosts = %v, want %v", c.command, hosts, wantHosts)
+			continue
+		}
+		for i := range hosts {
+			if hosts[i] != wantHosts[i] {
+				t.Errorf("%s: hosts = %v, want %v", c.command, hosts, wantHosts)
+				break
+			}
 		}
 		if mutating != c.mutating {
 			t.Errorf("%s: mutating = %v, want %v", c.command, mutating, c.mutating)
