@@ -608,6 +608,17 @@ var (
 	// (Ethereum/EVM + Solana JSON-RPC).
 	jsonRPCMethod   = regexp.MustCompile(`\\?"method\\?"\s*:\s*\\?"([A-Za-z0-9_]+)\\?"`)
 	jsonRPCReadOnly = regexp.MustCompile(`^(?:eth_(?:call|get[A-Za-z]+|chainId|blockNumber|estimateGas|feeHistory|gasPrice|maxPriorityFeePerGas|accounts|syncing|createAccessList)|net_version|web3_clientVersion|getAccountInfo|getBalance|getBlock|getBlocks|getBlockCommitment|getBlockHeight|getBlockTime|getClusterNodes|getEpochInfo|getEpochSchedule|getFeeForMessage|getFirstAvailableBlock|getGenesisHash|getHealth|getHighestSnapshotSlot|getIdentity|getInflationGovernor|getInflationRate|getInflationReward|getLargestAccounts|getLatestBlockhash|getLeaderSchedule|getMaxRetransmitSlot|getMaxShredInsertSlot|getMinimumBalanceForRentExemption|getMultipleAccounts|getProgramAccounts|getRecentPerformanceSamples|getRecentPrioritizationFees|getSignatureStatuses|getSignaturesForAddress|getSlot|getSlotLeader|getSlotLeaders|getStakeActivation|getSupply|getTokenAccountBalance|getTokenAccountsByDelegate|getTokenAccountsByOwner|getTokenLargestAccounts|getTokenSupply|getTransaction|getTransactionCount|getVersion|getVoteAccounts|isBlockhashValid|minimumLedgerSlot)$`)
+
+	// readOnlyHostOverride: search/intel APIs whose POST bodies are queries, not
+	// state mutations. Sourcegraph's GraphQL endpoint is the public code-search
+	// API — treating it as mutating made every parallel worker track fight over
+	// one per-host mutation lease (lease conflict) instead of searching.
+	// grep.app and Sourcegraph also answer ordinary GETs; the override only
+	// downgrades what the flag regexes would otherwise call a mutation.
+	readOnlyHostOverride = map[string]bool{
+		"sourcegraph.com": true,
+		"grep.app":        true,
+	}
 )
 
 func isMutatingHTTPMethod(method string) bool {
@@ -617,6 +628,22 @@ func isMutatingHTTPMethod(method string) bool {
 	default:
 		return false
 	}
+}
+
+// applyReadOnlyHostOverride downgrades a mutation verdict when every extracted
+// host is a search/intel API whose POST bodies are queries, not state changes
+// (Sourcegraph GraphQL code search, grep.app). Keeps parallel research tracks
+// off the per-host mutation lease.
+func applyReadOnlyHostOverride(hosts []string, mutating bool) bool {
+	if !mutating || len(hosts) == 0 {
+		return mutating
+	}
+	for _, h := range hosts {
+		if !readOnlyHostOverride[h] {
+			return mutating
+		}
+	}
+	return false
 }
 
 // ClassifyHTTPAction extracts target hosts and whether the action performs a
@@ -653,7 +680,7 @@ func ClassifyHTTPAction(toolName string, input json.RawMessage, renderedText str
 
 	if explicitMethod != "" {
 		mutating = isMutatingHTTPMethod(explicitMethod)
-		return hosts, mutating
+		return hosts, applyReadOnlyHostOverride(hosts, mutating)
 	}
 
 	switch toolName {
@@ -706,7 +733,7 @@ func ClassifyHTTPAction(toolName string, input json.RawMessage, renderedText str
 			}
 		}
 	}
-	return hosts, mutating
+	return hosts, applyReadOnlyHostOverride(hosts, mutating)
 }
 
 // CheckStatefulTool enforces the pre-mutation baseline gate and per-(task, host)

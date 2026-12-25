@@ -404,6 +404,9 @@ func TestClassifyHTTPActionCommandFlags(t *testing.T) {
 		{`curl -s -X POST --data '{"jsonrpc":"2.0","id":1,"method":"eth_call","params":[]} {"jsonrpc":"2.0","id":2,"method":"eth_sendTransaction"}' https://target.lab.local/rpc`, true},
 		// A non-JSON-RPC POST body is unaffected.
 		{`curl -X POST --data '{"role":"admin"}' https://target.lab.local/api/users`, true},
+		// Sourcegraph GraphQL search is a query, not a mutation: parallel
+		// research tracks must not serialize on a mutation lease.
+		{`curl -s -X POST -H 'Content-Type: application/json' --data '{"query":"query { search(query: \"foo\") { results { matchCount } } }"}' https://sourcegraph.com/.api/graphql`, false},
 	}
 	for _, c := range cases {
 		input, _ := json.Marshal(map[string]string{"command": c.command})
