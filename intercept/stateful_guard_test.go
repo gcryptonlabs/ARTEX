@@ -369,7 +369,6 @@ func TestClassifyHTTPActionCommandFlags(t *testing.T) {
 	cases := []struct {
 		command  string
 		mutating bool
-		hosts    []string // nil = [target.lab.local]
 	}{
 		{`curl -f https://target.lab.local/health`, false},
 		{`curl -s -D - https://target.lab.local/`, false},
@@ -407,22 +406,26 @@ func TestClassifyHTTPActionCommandFlags(t *testing.T) {
 		{`curl -X POST --data '{"role":"admin"}' https://target.lab.local/api/users`, true},
 		// Sourcegraph GraphQL search is a query, not a mutation: parallel
 		// research tracks must not serialize on a mutation lease.
-		{`curl -s -X POST -H 'Content-Type: application/json' --data '{"query":"query { search(query: \"foo\") { results { matchCount } } }"}' https://sourcegraph.com/.api/graphql`, false, []string{"sourcegraph.com"}},
+		{`curl -s -X POST -H 'Content-Type: application/json' --data '{"query":"query { search(query: \"foo\") { results { matchCount } } }"}' https://sourcegraph.com/.api/graphql`, false},
+	}
+	// Host expectations differing from the default [target.lab.local]:
+	wantHosts := map[string][]string{
+		`curl -s -X POST -H 'Content-Type: application/json' --data '{"query":"query { search(query: \"foo\") { results { matchCount } } }"}' https://sourcegraph.com/.api/graphql`: {"sourcegraph.com"},
 	}
 	for _, c := range cases {
 		input, _ := json.Marshal(map[string]string{"command": c.command})
 		hosts, mutating := ClassifyHTTPAction("Bash", input, "", "")
-		wantHosts := c.hosts
-		if wantHosts == nil {
-			wantHosts = []string{"target.lab.local"}
+		wh := wantHosts[c.command]
+		if wh == nil {
+			wh = []string{"target.lab.local"}
 		}
-		if len(hosts) != len(wantHosts) {
-			t.Errorf("%s: hosts = %v, want %v", c.command, hosts, wantHosts)
+		if len(hosts) != len(wh) {
+			t.Errorf("%s: hosts = %v, want %v", c.command, hosts, wh)
 			continue
 		}
 		for i := range hosts {
-			if hosts[i] != wantHosts[i] {
-				t.Errorf("%s: hosts = %v, want %v", c.command, hosts, wantHosts)
+			if hosts[i] != wh[i] {
+				t.Errorf("%s: hosts = %v, want %v", c.command, hosts, wh)
 				break
 			}
 		}
