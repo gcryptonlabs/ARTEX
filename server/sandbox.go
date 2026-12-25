@@ -85,6 +85,8 @@ var ToolingResearchBase = []string{
 	"sourcify.dev", "repo.sourcify.dev",
 	"4byte.directory", "www.4byte.directory",
 	"etherscan.io", "api.etherscan.io",
+	"eth.blockscout.com", "blockscout.com",
+	"api.github.com",
 	"bscscan.com", "api.bscscan.com",
 	"polygonscan.com", "api.polygonscan.com",
 	"arbiscan.io", "api.arbiscan.io",

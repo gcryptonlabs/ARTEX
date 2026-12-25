@@ -110,7 +110,8 @@ RUN python3 -X pycache_prefix=/usr/local/lib/artex-pycache -m compileall -q -j0 
 
 COPY --from=tools /out/cast /out/forge /out/anvil /out/chisel /out/echidna /usr/local/bin/
 COPY --from=tools /out/solc-0.8.28 /out/solc-0.8.24 /out/solc-0.7.6 /usr/local/bin/
-RUN ln -s /usr/local/bin/solc-0.8.28 /usr/local/bin/solc \
+RUN rm -f /usr/local/bin/solc \
+ && ln -s /usr/local/bin/solc-0.8.28 /usr/local/bin/solc \
  && chmod 0755 /usr/local/bin/solc-0.8.28 /usr/local/bin/solc-0.8.24 /usr/local/bin/solc-0.7.6
 COPY --from=tools /out/solana-bin/ /usr/local/solana-bin/
 RUN ln -s /usr/local/solana-bin/solana /usr/local/bin/solana  && ln -s /usr/local/solana-bin/spl-token /usr/local/bin/spl-token  && ln -s /usr/local/solana-bin/solana-keygen /usr/local/bin/solana-keygen

@@ -70,9 +70,10 @@ The platform classifies read-only JSON-RPC methods as read-only; sending transac
 
 ### 2. Get the source (in order of preference)
 1. **Sourcify (no API key):** `https://repo.sourcify.dev/contracts/full_match/<chainId>/<address>/` → `metadata.json` + `.sol` sources;
-2. **Explorer API** (Etherscan/Bscscan API key if provided in credentials): `?module=contract&action=getsourcecode`;
+2. **Explorer APIs:** Etherscan family with `$ETHERSCAN_API_KEY` when set (`?module=contract&action=getsourcecode`, `getcontractcreation` for creator, similar-contracts enumeration by creation bytecode); **Blockscout needs no key**: `https://eth.blockscout.com/api/v2/...`;
 3. **4byte.directory (no key)** for function selectors: `https://www.4byte.directory/api/v1/signatures/?hex_signature=0x…`;
 4. **panoramix** for unverified bytecode: fetch `eth_getCode` and run `panoramix <bytecode-file>` locally (offline).
+5. **GitHub:** search with `$GITHUB_TOKEN` when set (unauthenticated search rate-limits at ~10 req/min): `curl -H "Authorization: Bearer $GITHUB_TOKEN" https://api.github.com/search/code?q=...`.
 
 ### 3. Contract analysis (record every fact with record_fact)
 - **Proxy detection:** read EIP-1967 slots and EIP-1822/2535:
@@ -97,6 +98,14 @@ The platform classifies read-only JSON-RPC methods as read-only; sending transac
   --timeout 60000`.
 - **Trace locally, never against the remote RPC:** anvil serves
   `debug_traceTransaction`/`trace_replayTransaction` on 127.0.0.1:8545 for free.
+  Remote RPCs block custom tracers (`structLogs` etc.) — for byte-by-byte
+  reentrancy/memory-corruption analysis run the trace against the LOCAL fork:
+  ```bash
+  # полный структурный трейс (structLogs) с локального anvil-форка:
+  cast rpc debug_traceTransaction 0x<TX> '{"tracer":"structLogs"}' --rpc-url http://127.0.0.1:8545
+  # или реплей с трейсом:
+  cast run 0x<TX> --rpc-url http://127.0.0.1:8545 --trace
+  ```
 - Fork at the block BEFORE the incident:
   ```bash
   anvil --fork-url https://eth-mainnet.public.blastapi.io --fork-block-number <block-1> --port 8545 &

@@ -1421,6 +1421,8 @@ func (b *DockerBackend) ensureTaskStateCapture(ctx context.Context, tc *taskCont
 				"all_proxy=" + socksURL,
 				"no_proxy=localhost,127.0.0.1",
 				"ALCHEMY_MAINNET_URL=" + os.Getenv("ARTEX_ALCHEMY_MAINNET_URL"),
+				"ETHERSCAN_API_KEY=" + os.Getenv("ARTEX_ETHERSCAN_API_KEY"),
+				"GITHUB_TOKEN=" + os.Getenv("ARTEX_GITHUB_TOKEN"),
 			},
 			"Labels": map[string]string{
 				LabelTask:      taskID,
