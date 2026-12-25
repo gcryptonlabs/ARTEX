@@ -99,13 +99,26 @@ The platform classifies read-only JSON-RPC methods as read-only; sending transac
 - **Trace locally, never against the remote RPC:** anvil serves
   `debug_traceTransaction`/`trace_replayTransaction` on 127.0.0.1:8545 for free.
   Remote RPCs block custom tracers (`structLogs` etc.) — for byte-by-byte
-  reentrancy/memory-corruption analysis run the trace against the LOCAL fork:
+  reentrancy/memory-corruption analysis REPLAY the transaction on the local
+  fork and trace the replay:
   ```bash
-  # полный структурный трейс (structLogs) с локального anvil-форка:
-  cast rpc debug_traceTransaction 0x<TX> '{"tracer":"structLogs"}' --rpc-url http://127.0.0.1:8545
-  # или реплей с трейсом:
-  cast run 0x<TX> --rpc-url http://127.0.0.1:8545 --trace
+  # 1) форк на блоке ДО транзакции (decimal!):
+  anvil --fork-url https://eth-mainnet.public.blastapi.io --fork-block-number <dec> --port 8545 &
+  # 2) имперсонация отправителя + баланс:
+  cast rpc anvil_impersonateAccount <sender> --rpc-url http://127.0.0.1:8545
+  cast rpc anvil_setBalance <sender> 0x1000000000000000000 --rpc-url http://127.0.0.1:8545
+  # 3) реплей той же транзакции:
+  cast send --from <sender> --unlocked <to> <data> --value <v> --rpc-url http://127.0.0.1:8545
+  # 4) структурный трейс реплея (structLogs — дефолтный формат anvil):
+  cast rpc debug_traceTransaction <new-tx> '{}' --rpc-url http://127.0.0.1:8545
+  # или клиентский реплей с трейсом:
+  cast run <tx> --rpc-url http://127.0.0.1:8545 --trace-depth 4
   ```
+  Известные ограничения (проверено): BlastAPI отдаёт состояние форка, но режет
+  часть вызовов anvil во время трейса (401 "Only core evm requests") — для
+  трейс-сессий поднимай форк из Alchemy (тот же ключ, троттлинг выше). Если
+  локальный реплей не майнится — проверь баланс/nonce имперсонированного
+  аккаунта и добавь явный --gas-limit из исходной tx.
 - Fork at the block BEFORE the incident:
   ```bash
   anvil --fork-url https://eth-mainnet.public.blastapi.io --fork-block-number <block-1> --port 8545 &
