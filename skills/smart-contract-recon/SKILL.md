@@ -14,6 +14,12 @@ Under an **authorized** engagement, research smart contracts and on-chain activi
 - **/tmp and /workspace are noexec**: binaries downloaded there will NOT run.
   Put anything executable in **/home/exec** (e.g. `cd /home/exec`), or use the
   preinstalled tools in /usr/local/bin.
+- **BUILD in /home/exec, not /workspace**: cargo/npm builds and git clones that
+  produce build trees go to /home/exec (cargo creates hard-linked artifacts —
+  hard links in the task workspace break the platform's exec-privilege
+  preparation and crash the panel). Copy only FINAL artifacts (a binary, a
+  report, a vkey.json) into /workspace. `npm install` and `node` run fine from
+  /home/exec (node v18 + npm are preinstalled).
 - **solc**: prefer the preinstalled `solc` / `solc-0.8.24` / `solc-0.7.6`.
   If another version is needed, run `solc-select install <ver>` (installs into
   /home/exec/.solc-select — executable) and `solc-select use <ver>`.
