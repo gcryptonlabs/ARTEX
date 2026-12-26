@@ -97,6 +97,7 @@ services:
       # Prod research mode: extra always-in-scope tooling domains for sandbox egress.
       ARTEX_SCOPE_TOOLING_ALLOWLIST: ${ARTEX_SCOPE_TOOLING_ALLOWLIST:-1}
       ARTEX_SCOPE_TOOLING_EXTRA: ${ARTEX_SCOPE_TOOLING_EXTRA:-}
+      ARTEX_RESEARCH_SCOPE_EXTRA: ${ARTEX_RESEARCH_SCOPE_EXTRA:-}
       # Hierarchical run budgets: unset or 0 = unlimited (no change). See README.
       ARTEX_TASK_BUDGET_TOKENS: ${ARTEX_TASK_BUDGET_TOKENS:-}
       ARTEX_TASK_BUDGET_TURNS: ${ARTEX_TASK_BUDGET_TURNS:-}
