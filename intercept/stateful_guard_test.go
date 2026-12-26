@@ -435,6 +435,28 @@ func TestClassifyHTTPActionCommandFlags(t *testing.T) {
 	}
 }
 
+// Loopback hosts are the worker's own local services, not stateful targets:
+// mutations against them (anvil fork replay on 127.0.0.1:8545) need no
+// baseline and take no lease.
+func TestStatefulGuardSkipsLoopbackHosts(t *testing.T) {
+	hosts, mutating := ClassifyHTTPAction("Bash", json.RawMessage(`{"command":"cast send --rpc-url http://127.0.0.1:8545 0xabc"}`), "", "")
+	if len(hosts) == 0 || !mutating {
+		t.Fatalf("классификация: hosts=%v mutating=%v (ожидали 127.0.0.1, мутация)", hosts, mutating)
+	}
+	if got := filterNonLoopback(hosts); len(got) != 0 {
+		t.Fatalf("filterNonLoopback(127.0.0.1) = %v, want []", got)
+	}
+	hosts2, _ := ClassifyHTTPAction("Bash", json.RawMessage(`{"command":"curl http://localhost:8545"}`), "", "")
+	if got := filterNonLoopback(hosts2); len(got) != 0 {
+		t.Fatalf("filterNonLoopback(localhost) = %v, want []", got)
+	}
+	// Реальные хосты остаются.
+	hosts3, _ := ClassifyHTTPAction("Bash", json.RawMessage(`{"command":"curl -X POST -d x=1 https://target.lab.local/api"}`), "", "")
+	if got := filterNonLoopback(hosts3); len(got) != 1 || got[0] != "target.lab.local" {
+		t.Fatalf("filterNonLoopback(target) = %v, want [target.lab.local]", got)
+	}
+}
+
 // A first read-only curl -f call is not refused for a missing baseline, and it
 // records the baseline.
 func TestStatefulGuardAllowsCurlFailFlagWithoutBaseline(t *testing.T) {

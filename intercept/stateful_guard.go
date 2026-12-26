@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"net/netip"
 	"net/url"
 	"os"
 	"regexp"
@@ -752,6 +753,14 @@ func CheckStatefulTool(ctx context.Context, toolName string, input json.RawMessa
 	if len(hosts) == 0 || !mutating {
 		return nil
 	}
+	// Local sandbox services (anvil forks on 127.0.0.1:8545, the worker's own
+	// tmux/REPLs, mock servers) are not stateful TARGETS: the baseline/lease
+	// gate exists to protect real targets, and requiring a baseline for the
+	// worker's own loopback chain deadlocks fork-replay workflows.
+	hosts = filterNonLoopback(hosts)
+	if len(hosts) == 0 {
+		return nil
+	}
 	for _, h := range hosts {
 		if !g.HasBaseline(actor.TaskID, h) {
 			return fmt.Errorf("pre-mutation baseline required for host %s: perform a read-only GET baseline before mutating state", h)
@@ -783,7 +792,24 @@ func RecordStatefulReadOnly(ctx context.Context, toolName string, input json.Raw
 	if mutating || len(hosts) == 0 {
 		return
 	}
-	for _, h := range hosts {
+	for _, h := range filterNonLoopback(hosts) {
 		g.RecordBaseline(actor.TaskID, h)
 	}
+}
+
+// filterNonLoopback drops local/loopback hosts from a host list: the worker's
+// own local services (anvil fork on 127.0.0.1:8545, mock servers) are not
+// stateful targets and must not be gated, baselined or leased.
+func filterNonLoopback(hosts []string) []string {
+	out := make([]string, 0, len(hosts))
+	for _, h := range hosts {
+		if ip, err := netip.ParseAddr(h); err == nil && ip.IsLoopback() {
+			continue
+		}
+		if h == "localhost" {
+			continue
+		}
+		out = append(out, h)
+	}
+	return out
 }
