@@ -82,6 +82,38 @@ const labelCaptureCA = "artex.capture_ca"
 // captureCAFile is the recording CA inside a task's capture directory.
 const captureCAFile = "ca.pem"
 
+// researchNoProxyHosts are public research/RPC endpoints the worker dials
+// DIRECTLY (bypassing the paced MITM proxy chain): bursty read-only traffic
+// (anvil --fork-url, cast, npm, explorer APIs) must not be paced or
+// re-encrypted by the recording proxy, which breaks forks (pacing timeouts,
+// tunnel errors, budget 403s). These hosts are already covered by the
+// research scope; skipping the proxy skips capture for them, not policy.
+var researchNoProxyHosts = []string{
+	"eth-mainnet.g.alchemy.com",
+	"eth-mainnet.public.blastapi.io", "arbitrum-one.public.blastapi.io", "base-mainnet.public.blastapi.io",
+	"ethereum-rpc.publicnode.com", "bsc-rpc.publicnode.com", "polygon-bor-rpc.publicnode.com",
+	"arbitrum-one-rpc.publicnode.com", "optimism-rpc.publicnode.com", "base-rpc.publicnode.com",
+	"gnosis-rpc.publicnode.com", "avalanche-c-chain-rpc.publicnode.com", "fantom-rpc.publicnode.com",
+	"rpc.ankr.com", "eth.llamarpc.com",
+	"registry.npmjs.org", "nodejs.org", "objects.githubusercontent.com",
+	"snark-artifacts.pse.dev", "ceremony.pse.dev", "pse.dev",
+	"sourcify.dev", "repo.sourcify.dev", "4byte.directory", "www.4byte.directory",
+	"api.etherscan.io", "api.bscscan.com", "api.polygonscan.com",
+	"eth.blockscout.com", "blockscout.com",
+	"sourcegraph.com", "gitlab.com", "grep.app", "api.github.com",
+}
+
+// workerNoProxy builds the worker's NO_PROXY list: loopback + research/RPC
+// hosts + the operator's ARTEX_NO_PROXY_EXTRA.
+func workerNoProxy() string {
+	parts := []string{"localhost", "127.0.0.1"}
+	parts = append(parts, researchNoProxyHosts...)
+	if extra := strings.TrimSpace(os.Getenv("ARTEX_NO_PROXY_EXTRA")); extra != "" {
+		parts = append(parts, extra)
+	}
+	return strings.Join(parts, ",")
+}
+
 // captureEnvNames are the CA variables proxyEnv sets for local Bash; in the
 // worker they name the capture CA, or are dropped when capture is not chained.
 var captureEnvNames = []string{"SSL_CERT_FILE", "CURL_CA_BUNDLE", "REQUESTS_CA_BUNDLE", "GIT_SSL_CAINFO", "NODE_EXTRA_CA_CERTS"}
@@ -1415,11 +1447,11 @@ func (b *DockerBackend) ensureTaskStateCapture(ctx context.Context, tc *taskCont
 				"HTTP_PROXY=" + proxyURL,
 				"HTTPS_PROXY=" + proxyURL,
 				"ALL_PROXY=" + socksURL,
-				"NO_PROXY=localhost,127.0.0.1",
+				"NO_PROXY=" + workerNoProxy(),
 				"http_proxy=" + proxyURL,
 				"https_proxy=" + proxyURL,
 				"all_proxy=" + socksURL,
-				"no_proxy=localhost,127.0.0.1",
+				"no_proxy=" + workerNoProxy(),
 				"ALCHEMY_MAINNET_URL=" + os.Getenv("ARTEX_ALCHEMY_MAINNET_URL"),
 				"ETHERSCAN_API_KEY=" + os.Getenv("ARTEX_ETHERSCAN_API_KEY"),
 				"GITHUB_TOKEN=" + os.Getenv("ARTEX_GITHUB_TOKEN"),
