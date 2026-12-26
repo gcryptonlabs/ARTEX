@@ -439,7 +439,9 @@ func TestClassifyHTTPActionCommandFlags(t *testing.T) {
 // mutations against them (anvil fork replay on 127.0.0.1:8545) need no
 // baseline and take no lease.
 func TestStatefulGuardSkipsLoopbackHosts(t *testing.T) {
-	hosts, mutating := ClassifyHTTPAction("Bash", json.RawMessage(`{"command":"cast send --rpc-url http://127.0.0.1:8545 0xabc"}`), "", "")
+	// WebFetch POST к локальному anvil — мутация по классификатору, но
+	// loopback не является stateful target'ом: без baseline и без lease.
+	hosts, mutating := ClassifyHTTPAction("WebFetch", json.RawMessage(`{"method":"POST","url":"http://127.0.0.1:8545"}`), "", "POST")
 	if len(hosts) == 0 || !mutating {
 		t.Fatalf("классификация: hosts=%v mutating=%v (ожидали 127.0.0.1, мутация)", hosts, mutating)
 	}
