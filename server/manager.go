@@ -1857,6 +1857,14 @@ func (m *Manager) SetTaskStatusGuarded(id, status, endReason string) (won bool, 
 	if err != nil || !won {
 		return won, err
 	}
+	if status == "done" {
+		name, sum, serr := m.pg.TaskDoneSummary(n)
+		if serr != nil {
+			log.Printf("[notify] task_done summary for task %d failed: %v", n, serr)
+		} else if _, aerr := m.pg.AddNotificationEvent(context.Background(), "task_done", 0, notify.Snapshot{Kind: "task_done", TaskID: n, TaskName: name, TaskSummary: sum}); aerr != nil {
+			log.Printf("[notify] task_done event for task %d failed: %v", n, aerr)
+		}
+	}
 	m.mu.Lock()
 	if t := m.tasks[id]; t != nil {
 		t.updateLifecycle(func(state *taskLifecycleState) {

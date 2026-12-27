@@ -831,6 +831,35 @@ func (d *DB) DeleteTask(id int64) error {
 // assets owned only by this task are deleted in the same transaction; shared
 // assets are retained and only have this task id detached. deleteLLMRecords is
 // optional to preserve callers of the original two-option API.
+// TaskDoneSummary returns a completed task's title and a concise factual
+// summary for the task_done notification: findings by severity plus the number
+// of recorded facts. Callers already hold the task id in int64 form.
+func (d *DB) TaskDoneSummary(taskID int64) (name, summary string, err error) {
+	if err = d.QueryRow(`SELECT COALESCE(NULLIF(name,''), 'task #' || id::text) FROM tasks WHERE id = $1`, taskID).Scan(&name); err != nil {
+		return "", "", err
+	}
+	var crit, high, med, low, info int
+	err = d.QueryRow(`SELECT
+		count(*) FILTER (WHERE severity = 'critical'),
+		count(*) FILTER (WHERE severity = 'high'),
+		count(*) FILTER (WHERE severity = 'medium'),
+		count(*) FILTER (WHERE severity = 'low'),
+		count(*) FILTER (WHERE severity = 'info')
+		FROM findings WHERE task_id = $1`, taskID).Scan(&crit, &high, &med, &low, &info)
+	if err != nil {
+		return "", "", err
+	}
+	var facts int
+	if err = d.QueryRow(`SELECT count(*) FROM exploration_nodes n
+		JOIN tasks t ON t.exploration_id = n.exploration_id
+		WHERE t.id = $1 AND n.kind = 'fact'`, taskID).Scan(&facts); err != nil {
+		return "", "", err
+	}
+	sev := fmt.Sprintf("критических: %d, высоких: %d, средних: %d, низких: %d, информационных: %d", crit, high, med, low, info)
+	summary = fmt.Sprintf("Проверено: фактов разведки зафиксировано — %d. Находки по критичности: %s.", facts, sev)
+	return name, summary, nil
+}
+
 func (d *DB) DeleteTaskCascade(id int64, deleteAssets, deleteFindings bool, deleteLLMRecords ...bool) (TaskDeleteResult, error) {
 	deleteRecords := len(deleteLLMRecords) > 0 && deleteLLMRecords[0]
 	return d.DeleteTaskCascadePrepared(id, deleteAssets, deleteFindings, deleteRecords, nil)

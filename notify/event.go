@@ -25,6 +25,11 @@ type Snapshot struct {
 	// Non-empty only when kind=finding_status_changed.
 	FromStatus string `json:"from_status,omitempty"`
 	ToStatus   string `json:"to_status,omitempty"`
+	// Non-empty only when kind=task_done: the completed task's title and a
+	// concise factual summary (what was verified, what was delivered).
+	TaskID      int64  `json:"task_id_done,omitempty"`
+	TaskName    string `json:"task_name,omitempty"`
+	TaskSummary string `json:"task_summary,omitempty"`
 }
 
 // Item is a single vulnerability to be pushed, rendered by channels.
