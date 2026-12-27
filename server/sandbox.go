@@ -90,6 +90,7 @@ var ToolingResearchBase = []string{
 	"sourcegraph.com", "gitlab.com", "grep.app",
 	"registry.npmjs.org", "nodejs.org", "objects.githubusercontent.com",
 	"snark-artifacts.pse.dev", "ceremony.pse.dev", "pse.dev",
+	"api.llama.fi", "llama.fi",
 	"bscscan.com", "api.bscscan.com",
 	"polygonscan.com", "api.polygonscan.com",
 	"arbiscan.io", "api.arbiscan.io",

@@ -97,6 +97,7 @@ var researchNoProxyHosts = []string{
 	"rpc.ankr.com", "eth.llamarpc.com",
 	"registry.npmjs.org", "nodejs.org", "objects.githubusercontent.com",
 	"snark-artifacts.pse.dev", "ceremony.pse.dev", "pse.dev",
+	"api.llama.fi",
 	"sourcify.dev", "repo.sourcify.dev", "4byte.directory", "www.4byte.directory",
 	"api.etherscan.io", "api.bscscan.com", "api.polygonscan.com",
 	"eth.blockscout.com", "blockscout.com",
