@@ -26,8 +26,8 @@ type Snapshot struct {
 	FromStatus string `json:"from_status,omitempty"`
 	ToStatus   string `json:"to_status,omitempty"`
 	// Non-empty only when kind=task_done: the completed task's title and a
-	// concise factual summary (what was verified, what was delivered).
-	TaskID      int64  `json:"task_id_done,omitempty"`
+	// concise factual summary (what was verified, what was delivered); TaskID
+	// (above) carries the completed task's id.
 	TaskName    string `json:"task_name,omitempty"`
 	TaskSummary string `json:"task_summary,omitempty"`
 }
