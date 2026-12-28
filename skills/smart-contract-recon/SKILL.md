@@ -120,8 +120,15 @@ The platform classifies read-only JSON-RPC methods as read-only; sending transac
   state and heavy tracing burn its compute-unit budget (403). If you must fork
   from Alchemy, throttle it: `--compute-units-per-second 100 --retries 6
   --timeout 60000`.
-- **Trace locally, never against the remote RPC:** anvil serves
-  `debug_traceTransaction`/`trace_replayTransaction` on 127.0.0.1:8545 for free.
+- **Trace locally, never against the remote RPC for bulk tracing:** anvil serves
+  `debug_traceTransaction`/`debug_traceCall`/`trace_replayTransaction` on
+  127.0.0.1:8545 for free. For a single `debug_traceCall` simulation on CURRENT
+  mainnet state the Alchemy key works on the free tier (verified):
+  ```bash
+  cast rpc debug_traceCall '{"to":"0x…","data":"0x…"}' latest '{"tracer":"callTracer"}' --rpc-url "$ALCHEMY_MAINNET_URL"
+  ```
+  dRPC public rate-limits debug methods — use Alchemy for traceCall, the local
+  fork for everything else.
   Remote RPCs block custom tracers (`structLogs` etc.) — for byte-by-byte
   reentrancy/memory-corruption analysis REPLAY the transaction on the local
   fork and trace the replay:
