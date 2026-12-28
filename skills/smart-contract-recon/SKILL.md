@@ -64,6 +64,11 @@ The platform classifies read-only JSON-RPC methods as read-only; sending transac
   # polygon.drpc.org, bsc.drpc.org, avalanche.drpc.org, fantom.drpc.org,
   # gnosis.drpc.org, blast.drpc.org, linea.drpc.org, zksync.drpc.org
   # getLogs на публичном dRPC — чанками по 100 блоков (лимит free plan).
+  # dRPC (public, ARCHIVE state for old blocks — the fork/enumeration source):
+  # eth.drpc.org, arbitrum.drpc.org, base.drpc.org, optimism.drpc.org,
+  # polygon.drpc.org, bsc.drpc.org, avalanche.drpc.org, fantom.drpc.org,
+  # gnosis.drpc.org, blast.drpc.org, linea.drpc.org, zksync.drpc.org
+  # getLogs на публичном dRPC — чанками по 100 блоков (лимит free plan).
   # Other chains (public, no key):
   # Arbitrum  https://arbitrum-one-rpc.publicnode.com
   # Optimism  https://optimism-rpc.publicnode.com
