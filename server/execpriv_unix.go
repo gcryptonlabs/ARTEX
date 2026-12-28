@@ -622,7 +622,14 @@ func shareOpenedExecEntry(f *os.File, gid int) error {
 	if info.Mode().IsRegular() {
 		st, ok := info.Sys().(*syscall.Stat_t)
 		if !ok || st.Nlink > 1 {
-			return fmt.Errorf("refusing to share a file with another hard link")
+			// Research fork: task workspaces legitimately contain hard-linked
+			// build artifacts (cargo .rlib files, git pack files, npm trees).
+			// Skip sharing them with the executor group instead of failing the
+			// whole startup: the files stay owned by the worker uid, the panel
+			// never reads or writes them, and the rest of the tree is shared
+			// as usual.
+			log.Printf("[execpriv] skipping hard-linked file, not shared with executor group: %s", f.Name())
+			return nil
 		}
 	}
 	if err := f.Chown(-1, gid); err != nil {
