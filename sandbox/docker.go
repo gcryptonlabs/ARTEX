@@ -99,6 +99,7 @@ var researchNoProxyHosts = []string{
 	"snark-artifacts.pse.dev", "ceremony.pse.dev", "pse.dev",
 	"api.llama.fi",
 	"monad.drpc.org",
+	"docs.aave.com",
 	"rpc.monad.xyz",
 	"github.com",
 	"movebit.xyz",

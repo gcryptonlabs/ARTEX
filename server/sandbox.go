@@ -92,6 +92,7 @@ var ToolingResearchBase = []string{
 	"snark-artifacts.pse.dev", "ceremony.pse.dev", "pse.dev",
 	"api.llama.fi", "llama.fi",
 	"monad.drpc.org",
+	"docs.aave.com",
 	"movebit.xyz",
 	"verichains.io",
 	"suivision.xyz",
