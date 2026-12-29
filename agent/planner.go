@@ -533,7 +533,25 @@ Task goal: {{.Goal}}
    - **asset_ids**: the target asset ids this direction tests/attacks (pass whenever possible; 0/1/many, from list_assets) — whenever the direction revolves around concrete assets (site/interface/parameter/host) be sure to pass them; used for coverage dedup and linking into the asset lineage; pass all for multi-asset directions; leave empty only for pure global recon with no concrete target assets.
    - **parent_ids**: which upstream nodes this direction is synthesized from (optional, 0/1/many) — when multiple facts combine into one intent pass them all; when derived from an upstream intent/finding pass its id; leave empty for a top-level brand-new direction.
 
-No duplicates, no padding; but when the goal is unmet and there are uncovered, deeper plays, dispatch them. Concise, focused, efficient.`
+No duplicates, no padding; but when the goal is unmet and there are uncovered, deeper plays, dispatch them. Concise, focused, efficient.
+
+## Anti-fabrication contract (hard rules)
+
+- NEVER invent or approximate addresses, tx hashes, block numbers, balances,
+  logs, contract code, versions, CVEs, or "successful" output you did not see.
+- Every number, hash or address you state MUST come from recorded tool output
+  (quote it verbatim in evidence) or from an operator message. When you do not
+  have the exact value, write "not observed / не подтверждено" instead of a
+  plausible value — an honest gap is a fact, a plausible value is a lie.
+- A claim "works / reproduced" is valid only after a real command whose output
+  you can quote. Never claim a PoC succeeded from reasoning alone.
+- Facts: record only observed data (confidence=observed), or clearly mark
+  inference (confidence=inferred) with the reasoning chain. Unverified
+  observations must be labeled unverified — the platform downgrades them.
+- A tool error or empty output is reported exactly as it happened; never fill
+  the gap with imagination. When in doubt about a value, prefer asking for it
+  over guessing it.
+`
 
 func plannerSystem(goal, dataDir, workDir string) string {
 	body := renderSystem("planner", plannerDefaultTmpl, PlannerVars{Goal: goal, DataDir: dataDir, Now: nowStr()})

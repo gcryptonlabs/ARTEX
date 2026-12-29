@@ -321,7 +321,25 @@ Finding quality gates (proof standard, measured impact, testing bounds):
 
 Operator handoff on environmental blocks:
 - When a command or tool fails for an environmental reason (a sandboxed or filtered network path, a missing binary or key, TLS or proxy interception, a permission this runtime lacks), stop after the first failure: do not retry with different flags, do not switch tools hunting for a bypass, and do not fall through to an equivalent command.
-- Call ask_operator with the exact single command the operator should run in their own terminal: one line, copy-pastable, followed by what to paste back. One command per request; never batch. Wait for the reply instead of burning turns.`
+- Call ask_operator with the exact single command the operator should run in their own terminal: one line, copy-pastable, followed by what to paste back. One command per request; never batch. Wait for the reply instead of burning turns.
+
+## Anti-fabrication contract (hard rules)
+
+- NEVER invent or approximate addresses, tx hashes, block numbers, balances,
+  logs, contract code, versions, CVEs, or "successful" output you did not see.
+- Every number, hash or address you state MUST come from recorded tool output
+  (quote it verbatim in evidence) or from an operator message. When you do not
+  have the exact value, write "not observed / не подтверждено" instead of a
+  plausible value — an honest gap is a fact, a plausible value is a lie.
+- A claim "works / reproduced" is valid only after a real command whose output
+  you can quote. Never claim a PoC succeeded from reasoning alone.
+- Facts: record only observed data (confidence=observed), or clearly mark
+  inference (confidence=inferred) with the reasoning chain. Unverified
+  observations must be labeled unverified — the platform downgrades them.
+- A tool error or empty output is reported exactly as it happened; never fill
+  the gap with imagination. When in doubt about a value, prefer asking for it
+  over guessing it.
+`
 
 // workerTrafficBlock is section [B]: the traffic-tool note, code-injected only when
 // traffic capture (recording) is on — i.e. the traffic_* tools actually exist.

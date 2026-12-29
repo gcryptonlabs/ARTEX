@@ -631,6 +631,7 @@ func (s *Server) seedOrchestrationTools() {
 	s.reseedAutoPrompt()              // auto prompt hardened with explicit spawn_task(seed_first_intent=true) dispatch rules (one-time)
 	s.reseedPlannerPrompt()           // planner prompt: rewrites the "zero intents" justification rules + adds quantitative acceptance checks (one-time)
 	s.reseedWorkerPrompt()            // worker prompt: evidence quotes output lines only, the command goes in detail (one-time)
+	s.reseedAntiFabricationPrompts()  // appends the anti-fabrication contract to worker/planner/mainagent prompts (one-time)
 	s.seedReporterAgent()             // seeds the "report writer" agent + tool bindings + finding trigger (one-time)
 	s.upgradeReporterTriggerMessage() // backfill migration for old DBs: makes the reporter send evidence_version back (one-time)
 	s.seedFindingTrafficTools()       // adds optional evidence params and read-only evidence tools, preserving user config
@@ -1082,6 +1083,36 @@ func (s *Server) seedReporterAgent() {
 		log.Printf("[reporter] failed to create trigger: %v", err)
 	}
 	log.Printf("[reporter] seeded the 'report writer' agent + finding trigger")
+}
+
+// reseedAntiFabricationPrompts appends a new default version of the worker,
+// planner and mainagent prompts that carries the anti-fabrication contract
+// (no invented addresses/hashes/numbers; verbatim evidence or an explicit
+// "not observed"). Versioned, one-time per flag; old versions stay in history.
+func (s *Server) reseedAntiFabricationPrompts() {
+	for _, key := range []string{"worker", "planner", "mainagent"} {
+		const flagPrefix = "antifab_prompt_v1_"
+		if v, _, _ := s.m.pg.GetSetting(flagPrefix + key); v == "true" {
+			continue
+		}
+		_ = s.m.pg.SetSetting(flagPrefix+key, "true")
+		a, err := s.m.pg.GetAgentByKey(key)
+		if err != nil || a == nil {
+			continue
+		}
+		tmpl := agent.BuiltinPromptSeeds()[key]
+		if tmpl == "" {
+			continue
+		}
+		if cur, err := s.m.pg.CurrentPrompt(a.ID); err == nil && cur == tmpl {
+			continue // fresh DB: already seeded with the contract
+		}
+		if _, err := s.m.pg.ResetPromptToDefault(a.ID, tmpl); err != nil {
+			log.Printf("[prompts] failed to refresh %s prompt with anti-fabrication contract: %v", key, err)
+			continue
+		}
+		log.Printf("[prompts] %s prompt: appended anti-fabrication contract version (one-time)", key)
+	}
 }
 
 // seedReconAgent creates the passive-reconnaissance chat agent and binds the
