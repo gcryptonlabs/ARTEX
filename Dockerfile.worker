@@ -85,6 +85,10 @@ RUN set -eux; \
     mkdir -p /tmp/dl/echidna && tar -xzf /tmp/dl/echidna.tar.gz -C /tmp/dl/echidna && find /tmp/dl/echidna -type f -name echidna -exec install -m 0755 {} /out/echidna \; ; \
     curl -fsSL -o /tmp/dl/solana.tar.bz2 "https://github.com/anza-xyz/agave/releases/download/v4.5.2/solana-release-x86_64-unknown-linux-gnu.tar.bz2"; \
     mkdir -p /tmp/dl/solana && tar -xjf /tmp/dl/solana.tar.bz2 -C /tmp/dl/solana && cp -a /tmp/dl/solana/solana-release/bin/. /out/solana-bin/; \
+    curl -fsSL -o /tmp/dl/sui.tgz "https://github.com/MystenLabs/sui/releases/download/mainnet-v1.86.1/sui-mainnet-v1.86.1-ubuntu-x86_64.tgz"; \
+    mkdir -p /tmp/dl/sui && tar -xzf /tmp/dl/sui.tgz -C /tmp/dl/sui && install -m 0755 /tmp/dl/sui/sui /out/sui; \
+    curl -fsSL -o /tmp/dl/aptos.zip "https://github.com/aptos-labs/aptos-core/releases/download/aptos-cli-v9.7.0/aptos-cli-9.7.0-Ubuntu-22.04-x86_64.zip"; \
+    unzip -o -q /tmp/dl/aptos.zip -d /out/aptos-bin/ && chmod 0755 /out/aptos-bin/aptos; \
     rm -rf /tmp/dl
 
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
@@ -113,6 +117,9 @@ COPY --from=tools /out/solc-0.8.28 /out/solc-0.8.24 /out/solc-0.7.6 /usr/local/b
 RUN chmod 0755 /usr/local/bin/solc-0.8.28 /usr/local/bin/solc-0.8.24 /usr/local/bin/solc-0.7.6
 COPY --from=tools /out/solana-bin/ /usr/local/solana-bin/
 RUN ln -s /usr/local/solana-bin/solana /usr/local/bin/solana  && ln -s /usr/local/solana-bin/spl-token /usr/local/bin/spl-token  && ln -s /usr/local/solana-bin/solana-keygen /usr/local/bin/solana-keygen
+COPY --from=tools /out/sui /usr/local/bin/sui
+COPY --from=tools /out/aptos-bin/aptos /usr/local/bin/aptos
+RUN chmod 0755 /usr/local/bin/sui /usr/local/bin/aptos
 COPY --from=wrap-build /out/artex-exec-wrap /usr/local/bin/artex-exec-wrap
 RUN chmod 0755 /usr/local/bin/artex-exec-wrap
 
