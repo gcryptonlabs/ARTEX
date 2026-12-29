@@ -98,6 +98,7 @@ var researchNoProxyHosts = []string{
 	"registry.npmjs.org", "nodejs.org", "objects.githubusercontent.com",
 	"snark-artifacts.pse.dev", "ceremony.pse.dev", "pse.dev",
 	"api.llama.fi",
+	"monad.drpc.org",
 	"llamao.fi", "alert.certik.com", "immunefi.com", "solodit.xyz",
 	"code4rena.com", "audits.sherlock.xyz", "cantina.xyz",
 	"hacked.slowmist.io", "rekt.news",

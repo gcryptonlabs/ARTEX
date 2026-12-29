@@ -62,7 +62,9 @@ The platform classifies read-only JSON-RPC methods as read-only; sending transac
   # dRPC (public, ARCHIVE state for old blocks — the fork/enumeration source):
   # eth.drpc.org, arbitrum.drpc.org, base.drpc.org, optimism.drpc.org,
   # polygon.drpc.org, bsc.drpc.org, avalanche.drpc.org, fantom.drpc.org,
-  # gnosis.drpc.org, blast.drpc.org, linea.drpc.org, zksync.drpc.org
+  # gnosis.drpc.org, blast.drpc.org, linea.drpc.org, zksync.drpc.org,
+  # monad.drpc.org (Monad Mainnet, chain-id 143 — EVM-совместимый L1,
+  # форкуется как обычный EVM; свежие 0-audit деплои там — полноправные цели)
   # getLogs на публичном dRPC — чанками по 100 блоков (лимит free plan).
   # dRPC (public, ARCHIVE state for old blocks — the fork/enumeration source):
   # eth.drpc.org, arbitrum.drpc.org, base.drpc.org, optimism.drpc.org,
