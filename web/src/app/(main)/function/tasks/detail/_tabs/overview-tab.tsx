@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { useQuery } from "@tanstack/react-query";
 import {
   ActivityIcon,
   AlertTriangleIcon,
@@ -30,10 +31,25 @@ import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
 import { intlLocale, t } from "@/i18n";
 import { api, type TaskEgressView } from "@/lib/api";
-import { canSubmitWaiver, frontierProgressPct, MAX_WAIVER_REASON_LEN } from "@/lib/coverage-frontier";
+import {
+  canSubmitWaiver,
+  coveragePct,
+  frontierCellKey,
+  frontierProgressPct,
+  frontierWaiveKey,
+  isSameFrontierKey,
+  MAX_WAIVER_REASON_LEN,
+} from "@/lib/coverage-frontier";
 import { formatBytes, formatShortDateTime, formatTokens } from "@/lib/format";
 import { setVisibleInterval } from "@/lib/polling";
-import { scopeAddTarget } from "@/lib/scope-approval";
+import { queryKeys } from "@/lib/query/keys";
+import {
+  formatScopeRowLabel,
+  parseScopePort,
+  scopeAddTarget,
+  scopeKindSupportsPort,
+  splitScopeValuePort,
+} from "@/lib/scope-approval";
 import { taskAssetTypeLabel } from "@/lib/task-assets";
 import {
   egressEntryKey,
@@ -62,11 +78,10 @@ function cacheHitRate(cacheRead: number, input: number): string {
   return Math.round((cacheRead / input) * 100) + "%";
 }
 
-// Display value of one test-scope row: domain / CIDR / company.
+// Display value of one test-scope row: domain / CIDR / company (with :port when pinned).
 function scopeValue(row: TaskScopeRow): string {
-  if (row.value) return row.value;
-  if (row.domain) return row.domain;
-  if (row.net) return row.net;
+  const formatted = formatScopeRowLabel(row);
+  if (formatted) return formatted;
   if (row.company_id) return row.company_name?.trim() ? row.company_name : t("Company #{id}", { id: row.company_id });
   return "—";
 }
@@ -75,6 +90,7 @@ const SCOPE_KIND_LABELS: Record<TaskScopeRow["kind"], string> = {
   company: t("Company"),
   root_domain: t("Root domain"),
   subdomain: t("Subdomain"),
+  exact_host: t("Exact host"),
   ip: "IP",
   cidr: "CIDR",
   icp: "ICP",
@@ -85,6 +101,7 @@ const SCOPE_SOURCE_LABELS: Record<TaskScopeRow["source"], string> = {
   auto: t("Auto"),
   agent: t("Agent"),
   manual: t("Manual"),
+  turbo: t("Turbo"),
 };
 
 function StatCard({
@@ -120,7 +137,8 @@ export function OverviewTab({ taskId }: { taskId: string }) {
   // Test scope list + add-form state.
   const { rows: scope } = state.scope;
   const { pending: scopeBusy, error: scopeErr } = state.requests.scope;
-  const { kind: scopeKind, value: scopeValueInput } = state.scope.form;
+  const { kind: scopeKind, value: scopeValueInput, port: scopePortInput } = state.scope.form;
+  const scopePortAllowed = scopeKindSupportsPort(scopeKind);
   // Goal management: goal list + add form + inline edit state.
   const { items: goals } = state.goals;
   const { pending: goalBusy, error: goalErr } = state.requests.goals;
@@ -281,14 +299,50 @@ export function OverviewTab({ taskId }: { taskId: string }) {
   const addScope = async () => {
     const value = scopeValueInput.trim();
     if (!value) return;
+    let explicitPort = 0;
+    if (scopePortAllowed) {
+      const trimmedPort = scopePortInput.trim();
+      if (trimmedPort) {
+        const parsedPort = parseScopePort(trimmedPort);
+        if (parsedPort === null) {
+          dispatch({
+            type: "request/failed",
+            key: "scope",
+            error: t("Port must be 1–65535 (or http/https)."),
+          });
+          return;
+        }
+        explicitPort = parsedPort;
+      }
+      const split = splitScopeValuePort(scopeKind, value);
+      if (!split.ok && split.reason === "invalid_port") {
+        dispatch({
+          type: "request/failed",
+          key: "scope",
+          error: t("Port must be 1–65535 (or http/https)."),
+        });
+        return;
+      }
+      if (split.ok && split.port > 0 && explicitPort > 0 && split.port !== explicitPort) {
+        dispatch({
+          type: "request/failed",
+          key: "scope",
+          error: t("Value port ({inline}) conflicts with port field ({explicit}).", {
+            inline: split.port,
+            explicit: explicitPort,
+          }),
+        });
+        return;
+      }
+    }
     dispatch({ type: "request/started", key: "scope" });
     try {
       // Read scope first: the banner may have approved a host since this tab
       // loaded, and reusing a stale row would create a second grant because the
-      // server's conflict key includes kind.
+      // server's conflict key includes kind and port.
       const current = (await api.taskScope(taskId)).scope;
-      const target = scopeAddTarget(scopeKind, value, current, taskId);
-      await api.addTaskScope(taskId, target.kind, target.value);
+      const target = scopeAddTarget(scopeKind, value, current, taskId, explicitPort || undefined);
+      await api.addTaskScope(taskId, target.kind, target.value, undefined, target.port);
       dispatch({ type: "scopeAdded" });
       await loadScope();
     } catch (e) {
@@ -419,15 +473,12 @@ export function OverviewTab({ taskId }: { taskId: string }) {
   const taskFindings = findings.filter((f) => f.task_id === taskId);
   const goalsPct = task?.goals_total ? Math.round(((task.goals_met ?? 0) / task.goals_total) * 100) : 0;
   const frontierPct = frontier ? frontierProgressPct(frontier) : null;
+  const assetPct = coverage ? coveragePct(coverage.tested, coverage.denominator) : null;
   const submitFrontierWaive = async () => {
     if (!waiveCell || !canSubmitWaiver(waiveReason)) return;
     dispatch({ type: "request/started", key: "frontierWaive" });
     try {
-      const resp = await api.waiveTaskCoverageFrontier(
-        taskId,
-        [{ surface: waiveCell.surface, risk_area: waiveCell.risk_area, actor: waiveCell.actor }],
-        waiveReason.trim(),
-      );
+      const resp = await api.waiveTaskCoverageFrontier(taskId, [frontierWaiveKey(waiveCell)], waiveReason.trim());
       dispatch({ type: "frontierWaived", frontier: resp.frontier });
     } catch (e) {
       dispatch({ type: "request/failed", key: "frontierWaive", error: (e as Error).message });
@@ -465,6 +516,18 @@ export function OverviewTab({ taskId }: { taskId: string }) {
           <div className="flex flex-col gap-1.5">
             <div className="text-xs font-medium text-muted-foreground">{t("Goal")}</div>
             <p className="text-sm whitespace-pre-wrap break-words">{task?.goal?.trim() || "—"}</p>
+          </div>
+          <div className="flex flex-col gap-1.5 sm:col-span-2">
+            <div className="text-xs font-medium text-muted-foreground">{t("Worker memory profile")}</div>
+            <div>
+              {task?.id === taskId ? (
+                <Badge variant={task.worker_memory_profile === "heavy" ? "default" : "secondary"}>
+                  {task.worker_memory_profile === "heavy" ? t("Heavy") : t("Standard")}
+                </Badge>
+              ) : (
+                <span className="text-sm text-muted-foreground">—</span>
+              )}
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -845,12 +908,8 @@ export function OverviewTab({ taskId }: { taskId: string }) {
                 <span className="text-xs font-medium">{t("Top uncovered blind spots")}</span>
                 <div className="flex flex-col gap-1.5">
                   {frontier.top_uncovered.map((cell) => {
-                    const key = `${cell.surface}|${cell.risk_area}|${cell.actor ?? ""}`;
-                    const selected =
-                      waiveCell != null &&
-                      waiveCell.surface === cell.surface &&
-                      waiveCell.risk_area === cell.risk_area &&
-                      (waiveCell.actor ?? "") === (cell.actor ?? "");
+                    const key = frontierCellKey(cell);
+                    const selected = isSameFrontierKey(waiveCell, cell);
                     return (
                       <div key={key} className="flex flex-col gap-2 rounded-md border px-2.5 py-1.5 text-xs">
                         <div className="flex flex-wrap items-center gap-2">
@@ -858,10 +917,20 @@ export function OverviewTab({ taskId }: { taskId: string }) {
                             {cell.risk_area}
                           </Badge>
                           <code className="min-w-0 flex-1 truncate font-mono">{cell.surface}</code>
+                          {cell.vector && (
+                            <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono">
+                              vector={cell.vector}
+                            </span>
+                          )}
                           {cell.actor && (
                             <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono">
                               actor={cell.actor}
                             </span>
+                          )}
+                          {cell.requires_device && (
+                            <Badge variant="secondary" className="font-mono text-[11px]">
+                              device
+                            </Badge>
                           )}
                           <span className="text-muted-foreground">{cell.state}</span>
                           <Button
@@ -939,14 +1008,12 @@ export function OverviewTab({ taskId }: { taskId: string }) {
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <div className="flex items-baseline gap-3">
-              <span className="text-2xl font-semibold tabular-nums">
-                {coverage.pct != null ? Math.round(coverage.pct * 100) + "%" : "—"}
-              </span>
+              <span className="text-2xl font-semibold tabular-nums">{assetPct != null ? `${assetPct}%` : "—"}</span>
               <span className="text-muted-foreground text-sm">
                 {t("Tested {tested} / in scope {total}", { tested: coverage.tested, total: coverage.denominator })}
               </span>
             </div>
-            {coverage.pct != null && <Progress value={Math.round(coverage.pct * 100)} />}
+            {assetPct != null && <Progress value={assetPct} />}
             {coverage.by_type.length > 0 && (
               <div className="flex flex-wrap gap-1.5 text-xs">
                 {coverage.by_type.map((b) => (
@@ -968,11 +1035,12 @@ export function OverviewTab({ taskId }: { taskId: string }) {
             {coverage.gaps && (
               <div className="text-xs">
                 <span className="font-medium">{t("Coverage gaps: {count}", { count: coverage.gaps.length })}</span>
-                <ul className="text-muted-foreground mt-1 list-disc pl-4">
+                <ul className="text-muted-foreground mt-1 list-disc ps-4">
                   {coverage.gaps.map((g, i) => (
                     <li key={i}>
                       {t(g.kind)} {g.surface ? g.surface + " " : ""}
                       {g.risk_area}
+                      {g.vector ? ` [vector=${g.vector}]` : ""}
                     </li>
                   ))}
                 </ul>
@@ -1021,26 +1089,26 @@ export function OverviewTab({ taskId }: { taskId: string }) {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-muted-foreground border-b text-left text-xs">
-                      <th className="py-1.5 pr-3 font-medium">{t("Model")}</th>
-                      <th className="py-1.5 pr-3 text-right font-medium">{t("Calls")}</th>
-                      <th className="py-1.5 pr-3 text-right font-medium">{t("Input")}</th>
-                      <th className="py-1.5 pr-3 text-right font-medium">{t("Output")}</th>
-                      <th className="py-1.5 pr-3 text-right font-medium">{t("Cache read")}</th>
-                      <th className="py-1.5 text-right font-medium">{t("Hit rate")}</th>
+                    <tr className="text-muted-foreground border-b text-start text-xs">
+                      <th className="py-1.5 pe-3 font-medium">{t("Model")}</th>
+                      <th className="py-1.5 pe-3 text-end font-medium">{t("Calls")}</th>
+                      <th className="py-1.5 pe-3 text-end font-medium">{t("Input")}</th>
+                      <th className="py-1.5 pe-3 text-end font-medium">{t("Output")}</th>
+                      <th className="py-1.5 pe-3 text-end font-medium">{t("Cache read")}</th>
+                      <th className="py-1.5 text-end font-medium">{t("Hit rate")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {modelTokens.map((m) => (
                       <tr key={m.model} className="border-b last:border-0">
-                        <td className="max-w-[16rem] truncate py-1.5 pr-3 font-mono text-xs" title={m.model}>
+                        <td className="max-w-[16rem] truncate py-1.5 pe-3 font-mono text-xs" title={m.model}>
                           {m.model}
                         </td>
-                        <td className="py-1.5 pr-3 text-right tabular-nums">{m.calls}</td>
-                        <td className="py-1.5 pr-3 text-right tabular-nums">{formatTokens(m.input_tokens)}</td>
-                        <td className="py-1.5 pr-3 text-right tabular-nums">{formatTokens(m.output_tokens)}</td>
-                        <td className="py-1.5 pr-3 text-right tabular-nums">{formatTokens(m.cache_read_tokens)}</td>
-                        <td className="py-1.5 text-right tabular-nums text-emerald-500">
+                        <td className="py-1.5 pe-3 text-end tabular-nums">{m.calls}</td>
+                        <td className="py-1.5 pe-3 text-end tabular-nums">{formatTokens(m.input_tokens)}</td>
+                        <td className="py-1.5 pe-3 text-end tabular-nums">{formatTokens(m.output_tokens)}</td>
+                        <td className="py-1.5 pe-3 text-end tabular-nums">{formatTokens(m.cache_read_tokens)}</td>
+                        <td className="py-1.5 text-end tabular-nums text-emerald-500">
                           {cacheHitRate(m.cache_read_tokens, m.input_tokens)}
                         </td>
                       </tr>
@@ -1080,6 +1148,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
             >
               <NativeSelectOption value="root_domain">{t("Root domain")}</NativeSelectOption>
               <NativeSelectOption value="subdomain">{t("Subdomain")}</NativeSelectOption>
+              <NativeSelectOption value="exact_host">{t("Exact host")}</NativeSelectOption>
               <NativeSelectOption value="ip">IP</NativeSelectOption>
               <NativeSelectOption value="cidr">CIDR</NativeSelectOption>
               <NativeSelectOption value="icp">ICP</NativeSelectOption>
@@ -1087,17 +1156,17 @@ export function OverviewTab({ taskId }: { taskId: string }) {
               <NativeSelectOption value="company">{t("Company")}</NativeSelectOption>
             </NativeSelect>
             <Input
-              className="h-7 w-56 text-sm"
+              className="h-7 w-60 text-sm"
               placeholder={
                 scopeKind === "company"
                   ? t("Company name or id")
                   : scopeKind === "ip" || scopeKind === "cidr"
-                    ? t("e.g. 10.0.0.1 or 10.0.0.0/24")
+                    ? t("e.g. 10.0.0.1:8080 or 10.0.0.0/24:443")
                     : scopeKind === "icp"
                       ? t("e.g. Beijing ICP No.12345678-1")
                       : scopeKind === "keyword"
                         ? t("e.g. a company-name keyword")
-                        : t("e.g. example.com")
+                        : t("e.g. example.com or example.com:8443")
               }
               value={scopeValueInput}
               onChange={(e) => dispatch({ type: "scopeFormChanged", patch: { value: e.target.value } })}
@@ -1106,6 +1175,20 @@ export function OverviewTab({ taskId }: { taskId: string }) {
               }}
               disabled={scopeBusy}
             />
+            {scopePortAllowed ? (
+              <Input
+                className="h-7 w-28 text-sm"
+                inputMode="numeric"
+                aria-label={t("Port (optional)")}
+                placeholder={t("Port (optional)")}
+                value={scopePortInput}
+                onChange={(e) => dispatch({ type: "scopeFormChanged", patch: { port: e.target.value } })}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") void addScope();
+                }}
+                disabled={scopeBusy}
+              />
+            ) : null}
             <Button
               size="sm"
               variant="outline"
@@ -1122,9 +1205,14 @@ export function OverviewTab({ taskId }: { taskId: string }) {
               {scope.map((row) => (
                 <div key={row.id} className="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm">
                   <span className="bg-muted text-muted-foreground shrink-0 rounded px-1.5 py-0.5 text-xs">
-                    {SCOPE_KIND_LABELS[row.kind]}
+                    {SCOPE_KIND_LABELS[row.kind] ?? row.kind}
                   </span>
                   <span className="min-w-0 flex-1 truncate font-mono text-xs">{scopeValue(row)}</span>
+                  {row.port && row.port > 0 ? (
+                    <Badge variant="outline" className="shrink-0 font-mono text-xs">
+                      {t("Port {port}", { port: row.port })}
+                    </Badge>
+                  ) : null}
                   <span className="text-muted-foreground shrink-0 text-xs">{SCOPE_SOURCE_LABELS[row.source]}</span>
                   {row.task_id.toString() === taskId ? (
                     <Button
@@ -1150,6 +1238,8 @@ export function OverviewTab({ taskId }: { taskId: string }) {
       </Card>
       {/* Egress: what the per-task proxy enforces and its recent decisions */}
       <TaskEgressCard taskId={taskId} />
+      {/* World model: renders nothing while the optional feature is off and has recorded nothing */}
+      <TaskJepaCard taskId={taskId} />
       {/* Heartbeat */}
       <Card>
         <CardHeader>
@@ -1319,8 +1409,8 @@ export function OverviewTab({ taskId }: { taskId: string }) {
 }
 
 function egressDecisionVariant(decision: string) {
-  if (decision === "deny") return "destructive" as const;
-  if (decision === "error") return "secondary" as const;
+  if (decision === "deny" || decision.startsWith("deny_")) return "destructive" as const;
+  if (decision === "error" || decision === "resolve_failed") return "secondary" as const;
   return "default" as const;
 }
 
@@ -1441,6 +1531,179 @@ function TaskEgressCard({ taskId }: { taskId: string }) {
           <p className="text-muted-foreground text-xs">{t("No decisions recorded yet.")}</p>
         )}
         {olderHidden ? <p className="text-muted-foreground text-xs">{t("Older entries are not shown.")}</p> : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+const JEPA_MODE_LABELS: Record<string, string> = {
+  off: t("Off"),
+  shadow: t("Shadow"),
+  active: t("Active"),
+};
+
+// Operator wording of the world model service state the backend reports.
+const JEPA_SERVICE_LABELS: Record<string, string> = {
+  off: t("Not used"),
+  closed: t("Reachable"),
+  open: t("Unreachable"),
+  half_open: t("Retrying"),
+};
+
+const JEPA_SURPRISE_LABELS: Record<string, string> = {
+  structural_shift: t("Structure changed"),
+  status_shift: t("Status changed"),
+  new_route: t("New route"),
+};
+
+const jepaSurprisesShown = 5;
+
+function jepaServiceVariant(service: string) {
+  if (service === "open") return "destructive" as const;
+  if (service === "half_open") return "secondary" as const;
+  if (service === "off") return "outline" as const;
+  return "default" as const;
+}
+
+// jepaRate is hit / (hit + other) as a whole percentage, or a dash when nothing was counted.
+function jepaRate(hit: number, other: number): string {
+  if (hit + other <= 0) return "-";
+  return Math.round((hit / (hit + other)) * 100) + "%";
+}
+
+// TaskJepaCard shows the optional world model for this task: the service state, what it read and
+// scored, how its predictions held up and the latest surprises. Read-only; no polling, refresh re-reads
+// on demand. It renders nothing until the first answer arrives, and nothing while the feature is off
+// and has recorded nothing for this task, so a default install keeps the tab unchanged.
+function TaskJepaCard({ taskId }: { taskId: string }) {
+  const jepa = useQuery({ queryKey: queryKeys.taskJepa(taskId), queryFn: () => api.taskJepa(taskId) });
+
+  const view = jepa.data;
+  if (!view) return null;
+  const { status, counters, calibration, surprises } = view;
+  if (status.mode === "off" && !status.recording && counters.observed === 0 && surprises.length === 0) return null;
+
+  const cells: [string, number][] = [
+    [t("Exchanges read"), counters.observed],
+    [t("Calls scored"), counters.advised],
+    [t("Held back, no change expected"), counters.pruned_noop],
+    [t("Held back, refusal expected"), counters.pruned_block],
+    [t("Surprises"), counters.surprises],
+    [t("Surprises filtered out"), counters.suppressed],
+  ];
+  if (status.recording) cells.push([t("Transitions written (all tasks)"), status.transitions_written]);
+  const dropping = status.recording && (status.transitions_dropped > 0 || status.exchanges_dropped > 0);
+
+  const compared = calibration.compared;
+  const calibrationCells: [string, string | number][] =
+    compared > 0
+      ? [
+          [t("Transitions compared"), compared],
+          [t("Mean uncertainty"), (calibration.uncertainty_sum / compared).toFixed(2)],
+          [t("Mean surprise"), (calibration.surprise_sum / compared).toFixed(2)],
+          [t("No-change precision"), jepaRate(calibration.noop_hit, calibration.noop_false)],
+          [t("No-change recall"), jepaRate(calibration.noop_hit, calibration.noop_miss)],
+          [t("Refusal precision"), jepaRate(calibration.block_hit, calibration.block_false)],
+          [t("Refusal recall"), jepaRate(calibration.block_hit, calibration.block_miss)],
+        ]
+      : [];
+
+  const shown = surprises.slice(0, jepaSurprisesShown);
+
+  return (
+    <Card>
+      <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
+        <CardTitle className="flex items-center gap-2 text-base">
+          <ActivityIcon className="size-4 text-violet-500" /> {t("World model")}
+          <Badge variant="secondary">{JEPA_MODE_LABELS[status.mode] ?? status.mode}</Badge>
+          <Badge variant={jepaServiceVariant(status.service)}>
+            {JEPA_SERVICE_LABELS[status.service] ?? status.service}
+          </Badge>
+        </CardTitle>
+        <Button
+          size="icon-xs"
+          variant="ghost"
+          aria-label={t("Refresh")}
+          disabled={jepa.isFetching}
+          onClick={() => void jepa.refetch()}
+        >
+          <RefreshCwIcon className={jepa.isFetching ? "animate-spin" : undefined} />
+        </Button>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {jepa.error ? <p className="text-xs text-red-500">{jepa.error.message}</p> : null}
+
+        <div className="flex flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="text-muted-foreground">{t("Model")}</span>
+            {status.model ? <span className="font-mono">{status.model}</span> : null}
+            <span>{status.trained ? t("Trained") : t("Not trained yet")}</span>
+          </div>
+          {status.mode !== "off" && !status.trained ? (
+            <p className="text-muted-foreground text-xs">{t("An untrained model is never acted on.")}</p>
+          ) : null}
+          {status.last_error ? (
+            <p className="text-xs text-amber-600 dark:text-amber-400">
+              {t("Last service error: {error}", { error: status.last_error })}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {cells.map(([label, value]) => (
+            <div key={label}>
+              <div className="text-xs text-muted-foreground">{label}</div>
+              <div className="mt-1 text-lg font-semibold tabular-nums">{value}</div>
+            </div>
+          ))}
+        </div>
+        {dropping ? (
+          <p className="text-xs text-amber-600 dark:text-amber-400">
+            {t("Recording is dropping under load: {transitions} transitions and {exchanges} exchanges dropped.", {
+              transitions: status.transitions_dropped,
+              exchanges: status.exchanges_dropped,
+            })}
+          </p>
+        ) : null}
+
+        {calibrationCells.length > 0 ? (
+          <div className="flex flex-col gap-1.5">
+            <div className="text-muted-foreground text-xs">{t("Calibration")}</div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {calibrationCells.map(([label, value]) => (
+                <div key={label}>
+                  <div className="text-xs text-muted-foreground">{label}</div>
+                  <div className="mt-1 text-sm font-semibold tabular-nums">{value}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        {shown.length > 0 ? (
+          <div className="flex flex-col gap-1">
+            <div className="text-muted-foreground text-xs">{t("Latest surprises")}</div>
+            {shown.map((s) => (
+              <div key={s.id} className="flex flex-wrap items-center gap-2 rounded-md border px-2 py-1 text-xs">
+                <span className="text-muted-foreground shrink-0">{formatShortDateTime(s.created_at)}</span>
+                <Badge variant="secondary">{JEPA_SURPRISE_LABELS[s.code] ?? s.code}</Badge>
+                {s.asset_id != null ? <span>{t("Asset {id}", { id: s.asset_id })}</span> : null}
+                <span className="min-w-0 truncate font-mono">{s.actor}</span>
+                <span className="text-muted-foreground min-w-0 truncate font-mono">{s.exchange_id}</span>
+                <span className="tabular-nums">{t("Score {score}", { score: s.surprise.toFixed(2) })}</span>
+                {s.node_id != null ? <Badge variant="outline">{t("Hint written")}</Badge> : null}
+              </div>
+            ))}
+            {surprises.length > shown.length ? (
+              <p className="text-muted-foreground text-xs">
+                {t("{count} more", { count: surprises.length - shown.length })}
+              </p>
+            ) : null}
+            {status.mode === "shadow" ? (
+              <p className="text-muted-foreground text-xs">{t("In shadow mode nothing acts on these.")}</p>
+            ) : null}
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   );

@@ -7,25 +7,29 @@ components, module constants, toasts and non-React helpers; missing keys fall ba
 to English. Keep keys, `{name}` placeholders, HTML formatting tags, Go template
 actions and literal command/API examples intact when adding translations.
 
-The registered locales are English (`en`), Turkish (`tr`), French (`fr`), Brazilian
-Portuguese (`pt-BR`), Russian (`ru`), Simplified Chinese (`zh-CN`), Traditional
-Chinese (Taiwan, `zh-TW`) and Vietnamese (`vi`). Setup, sign-in and Preferences
-share a language selector backed by `LOCALES`. The Russian edition defaults to
-Russian on the first visit and during static export. An explicit choice in
-`artex.locale` always wins. To opt into browser detection at build time, set
-`NEXT_PUBLIC_ARTEX_LOCALE=auto`. In auto mode the UI matches the exact language
-tag first, then the base language. Chinese tags with the Traditional script or
-the Taiwan, Hong Kong or Macao locale use `zh-TW`; the other Chinese tags use
-`zh-CN`. Static export and unsupported languages use English in that mode.
-Switching language saves the preference and reloads the page.
+The registered locales are English (`en`), Turkish (`tr`), Spanish (`es`), French
+(`fr`), Indonesian (`id`), Brazilian Portuguese (`pt-BR`), Simplified Chinese
+(`zh-CN`), Traditional Chinese (Taiwan, `zh-TW`), Vietnamese (`vi`) and German
+(`de`). The Preferences language control renders
+`LOCALES` directly. A saved
+`artex.locale` browser preference takes priority over browser language detection;
+otherwise an exact language tag, then its base language, is matched. Chinese tags
+with the Traditional script or the Taiwan, Hong Kong or Macao locale use
+`zh-TW`; the other Chinese tags use `zh-CN`. Static export
+and unsupported languages retain the English default. Switching language saves
+the preference and reloads the page, following the existing module-level design.
 
-Russian integer counters use `ru-plurals.ts`. Keep the source placeholders
-in each form. Sizes, timestamps, durations and token counts use local units
-and formatting. See [the standalone preview](../../preview-ru/README.md).
+Each dictionary is a separate file, and the browser downloads only the active one.
+`index.ts` waits for it before any module that calls `t()` runs, so module
+constants are translated too. English needs no dictionary. The HTML attributes
+`lang` and `dir` reflect the active locale and its writing direction. If the
+dictionary fails to load, the UI falls back to English (`lang="en"`, `dir="ltr"`)
+until the next page load.
 
 To add a locale, add `locales/<code>.json` and register it in `Locale`, `LOCALES`,
-`DICTIONARIES` and `INTL_LOCALES` in `index.ts`. Date/number formatting uses
-`intlLocale`, and the HTML `lang` attribute follows the selected locale.
+`DICTIONARIES` and `INTL_LOCALES` in `index.ts`. Set its writing direction in
+`DIRECTIONS` to `ltr` (left to right) or `rtl` (right to left). Date and number
+formatting uses `intlLocale`.
 
 Run `npm run test:i18n` and `npm run build:static` from `web/`. The dictionary
 checker covers every locale, checks literal call sites, requires matching keys
@@ -41,3 +45,12 @@ protocol identifiers and tool output are not rewritten.
 The Vietnamese dictionary was translated from the English source keys by a
 native Vietnamese speaker, with terminology normalized to the terms Vietnamese
 security practitioners use. It has the same interface-only scope.
+
+The Spanish dictionary was translated from the English source keys, using the
+neutral international Spanish used in security and IT tooling. It has the same
+interface-only scope.
+
+The German dictionary was translated from the English source keys and follows the
+terminology of the German documentation (`README.de.md`, `INSTALL.de.md`,
+`CONTRIBUTING.de.md`), including the informal du address. It has the same
+interface-only scope.

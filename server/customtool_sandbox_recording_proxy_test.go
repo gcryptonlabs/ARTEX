@@ -24,7 +24,7 @@ func TestSandboxHTTPTransportOpensRecordingProxyHop(t *testing.T) {
 	// The canary answers itself and opens no upstream connection: its pin
 	// only counts the connections the transport pinned.
 	var pinned atomic.Int32
-	agent.SetSandboxRecordingProxy(proxy.URL, func(context.Context, net.Addr, func(context.Context, string, string, func(context.Context, string, string) (net.Conn, error)) (net.Conn, error)) (func(), error) {
+	agent.SetSandboxRecordingProxy(proxy.URL, func(context.Context, net.Addr, string, func(context.Context, string, string, func(context.Context, string, string) (net.Conn, error)) (net.Conn, error)) (func(), error) {
 		pinned.Add(1)
 		return func() {}, nil
 	})
@@ -75,6 +75,7 @@ func TestSandboxHTTPTransportOpensRecordingProxyHop(t *testing.T) {
 // The redirect check of an http tool call still refuses a hop to the metadata
 // address or loopback when the call goes through the recording proxy.
 func TestSandboxHTTPToolRecordingProxyRedirectStillChecked(t *testing.T) {
+	t.Parallel()
 	pol, err := sandbox.NewEgressPolicy("custom-http-recording", []string{"allowed.example"}, nil, nil)
 	if err != nil {
 		t.Fatal(err)
